@@ -1,0 +1,7 @@
+C:\Users\SS20Y\OneDrive\Desktop\diş kıliniği proje\DisKlinigi.WinForms\bin\Debug\DisKlinigi.WinForms.exe.config
+C:\Users\SS20Y\OneDrive\Desktop\diş kıliniği proje\DisKlinigi.WinForms\bin\Debug\DisKlinigi.WinForms.exe
+C:\Users\SS20Y\OneDrive\Desktop\diş kıliniği proje\DisKlinigi.WinForms\bin\Debug\DisKlinigi.WinForms.pdb
+C:\Users\SS20Y\OneDrive\Desktop\diş kıliniği proje\DisKlinigi.WinForms\obj\Debug\DisKlinigi.WinForms.csproj.AssemblyReference.cache
+C:\Users\SS20Y\OneDrive\Desktop\diş kıliniği proje\DisKlinigi.WinForms\obj\Debug\DisKlinigi.WinForms.csproj.CoreCompileInputs.cache
+C:\Users\SS20Y\OneDrive\Desktop\diş kıliniği proje\DisKlinigi.WinForms\obj\Debug\DisKlinigi.WinForms.exe
+C:\Users\SS20Y\OneDrive\Desktop\diş kıliniği proje\DisKlinigi.WinForms\obj\Debug\DisKlinigi.WinForms.pdb
