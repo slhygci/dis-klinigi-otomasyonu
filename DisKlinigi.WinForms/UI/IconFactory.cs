@@ -193,6 +193,13 @@ namespace DisKlinigi.WinForms.UI
                     g.DrawLine(pen, 12, 18, 12, 18.1f);
                     break;
 
+                case "login":
+                    g.DrawRectangle(pen, 4, 4, 10, 16);
+                    g.DrawLine(pen, 10, 12, 21, 12);
+                    g.DrawLine(pen, 17, 8, 21, 12);
+                    g.DrawLine(pen, 17, 16, 21, 12);
+                    break;
+
                 case "tooth":
                     DrawTooth(g, pen);
                     break;

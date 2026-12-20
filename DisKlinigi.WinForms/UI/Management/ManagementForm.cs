@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
+using System.Globalization;
 using System.Windows.Forms;
 using DisKlinigi.WinForms.Data;
 using DisKlinigi.WinForms.UI.Controls;
@@ -37,6 +38,11 @@ namespace DisKlinigi.WinForms.UI.Management
         }
 
         protected virtual string[] ClientSearchColumns
+        {
+            get { return new string[0]; }
+        }
+
+        protected virtual string[] MoneyColumns
         {
             get { return new string[0]; }
         }
@@ -325,6 +331,37 @@ namespace DisKlinigi.WinForms.UI.Management
             _grid = new DataGridView { Dock = DockStyle.Fill };
             Theme.StyleGrid(_grid);
 
+            string[] moneyColumns = MoneyColumns;
+            if (moneyColumns != null && moneyColumns.Length > 0)
+            {
+                _grid.CellFormatting += delegate(object sender, DataGridViewCellFormattingEventArgs e)
+                {
+                    if (e.RowIndex < 0 || e.Value == null || e.Value == DBNull.Value)
+                    {
+                        return;
+                    }
+
+                    string columnName = _grid.Columns[e.ColumnIndex].Name;
+                    if (Array.IndexOf(moneyColumns, columnName) < 0)
+                    {
+                        return;
+                    }
+
+                    decimal amount;
+                    try
+                    {
+                        amount = Convert.ToDecimal(e.Value, CultureInfo.CurrentCulture);
+                    }
+                    catch (Exception)
+                    {
+                        return;
+                    }
+
+                    e.Value = amount.ToString("N2", CultureInfo.CurrentCulture) + " TL";
+                    e.FormattingApplied = true;
+                };
+            }
+
             _grid.SelectionChanged += delegate
             {
                 if (!_suspendSelection)
@@ -409,6 +446,10 @@ namespace DisKlinigi.WinForms.UI.Management
             delete.Height = 36;
             delete.Margin = new Padding(5, 0, 0, 0);
             delete.Font = Theme.Ui(9f, FontStyle.Bold);
+            delete.Enabled = AuthSession.CanDelete;
+            delete.BackColor = AuthSession.CanDelete
+                ? Theme.Danger
+                : Color.FromArgb(148, 163, 184);
 
             buttons.Controls.Add(insert, 0, 0);
             buttons.Controls.Add(update, 1, 0);
@@ -655,6 +696,12 @@ namespace DisKlinigi.WinForms.UI.Management
 
         private void OnDelete(object sender, EventArgs e)
         {
+            if (!AuthSession.CanDelete)
+            {
+                Warn("Silme yetkisi yalnızca Yönetici ve Doktor rollerine açıktır.");
+                return;
+            }
+
             if (!_currentKey.HasValue)
             {
                 Warn("Silmek için listeden bir kayıt seçin.");

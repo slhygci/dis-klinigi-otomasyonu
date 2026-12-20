@@ -34,6 +34,11 @@ namespace DisKlinigi.WinForms.UI.Management
             get { return "Kategoriye bağlı tedavi hizmeti varsa silme engellenir."; }
         }
 
+        protected override string[] MoneyColumns
+        {
+            get { return new[] { "ToplamGelir" }; }
+        }
+
         protected override FieldSpec[] CreateFields()
         {
             return new FieldSpec[]

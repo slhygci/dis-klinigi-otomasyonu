@@ -19,10 +19,14 @@
 
 **DisKlinigiDB**, bir diş kliniğinin hasta, randevu, tedavi ve malzeme tedarik süreçlerini tek bir
 MSSQL veritabanında yöneten örnek bir otomasyon projesidir. Proje; **.NET Framework 4.8 Windows
-Forms** masaüstü uygulaması, **3. Normal Form (3NF)** uyumlu altı ilişkili tablo, **24 CRUD stored
-procedure**, **11 rapor/yardımcı stored procedure**, **10 trigger** (biri `INSTEAD OF DELETE`),
-**6 non-clustered index** ve **9 raporlama view'ı** içerir. Uygulama tamamlanmıştır: dashboard,
-6 tablo yönetim formu, trigger test merkezleri ve rapor ekranı çalışır durumdadır.
+Forms** masaüstü uygulaması, **3. Normal Form (3NF)** uyumlu sekiz iş tablosu (`Hastalar`,
+`TedaviKategorileri`, `MalzemeTedarikcileri`, `TedaviHizmetleri`, `TedaviKayitlari`, `Randevular`,
+`Kullanicilar`, `Doktorlar`), **33 CRUD/yardımcı stored procedure** (24 çekirdek CRUD + 4 kullanıcı
+CRUD + 4 doktor CRUD + 1 giriş prosedürü), **11 rapor stored procedure**, **10 trigger** (biri
+`INSTEAD OF DELETE`), **6 non-clustered index** ve **9 raporlama view'ı** içerir. Uygulama
+tamamlanmıştır: rol tabanlı giriş ekranı, dashboard, 6 tablo yönetim formu, trigger test merkezleri
+ve rapor ekranı çalışır durumdadır; doktor bilgisi serbest metinden `Doktorlar` tablosuna ve
+`DoktorID` foreign key'ine taşınmıştır.
 
 > 🎯 **Amaç:** Diş kliniği işleyişini veritabanı seviyesinde modellemek; CRUD, iş kuralları,
 > denetim (audit), performans ve raporlama katmanlarını tek bir tekrar çalıştırılabilir projede göstermek.
@@ -47,8 +51,10 @@ procedure**, **11 rapor/yardımcı stored procedure**, **10 trigger** (biri `INS
 | 9 | Gerçekçi örnek veri (seed) | `database/07_seed_data.sql` | ✅ YAPILDI |
 | 10 | Kurulum, CRUD ve nesne doğrulama testleri | `database/08_verification.sql` | ✅ YAPILDI |
 | 11 | Dokümantasyon son kontrolü ve sonuç tabloları | `README.md` | ✅ YAPILDI |
+| 12 | Kullanıcı tablosu, SHA2_256 şifre hash'i, rol CHECK kısıtı ve giriş prosedürü | `database/10_auth.sql` | ✅ YAPILDI |
+| 13 | `Doktorlar` tablosu, `DoktorID` FK geçişi ve doktor CRUD prosedürleri | `database/11_doctors.sql` | ✅ YAPILDI |
 
-**Genel ilerleme:** `11 / 11` aşama tamamlandı.
+**Genel ilerleme:** `13 / 13` aşama tamamlandı.
 
 ### 🖥️ Arayüz Geliştirmeleri (Windows Forms)
 
@@ -62,9 +68,11 @@ procedure**, **11 rapor/yardımcı stored procedure**, **10 trigger** (biri `INS
 | U6 | Raporlar / İstatistikler formu (9 view) | `UI/ReportsForm.cs` | ✅ YAPILDI |
 | U7 | İkonlar, kurumsal görsel tema ve navigasyon | `UI/Theme.cs`, `UI/IconFactory.cs` | ✅ YAPILDI |
 | U8 | Derleme, çalıştırma, ekran görüntüleri ve README | `README.md`, `docs/ekranlar/*` | ✅ YAPILDI |
+| U9 | Giriş ekranı, oturum bilgisi ve resepsiyon rolünde silme kısıtı | `UI/LoginForm.cs`, `UI/AuthSession.cs`, `Program.cs`, `UI/MainForm.cs`, `UI/Management/ManagementForm.cs` | ✅ YAPILDI |
+| U10 | Tedavi/Randevu formlarında doktor açılır listesi (`sp_Doktorlar_Select`) | `UI/Management/TedaviKayitlariForm.cs`, `UI/Management/RandevularForm.cs` | ✅ YAPILDI |
 
 > Arayüz ilerlemesi de bu tablodan canlı olarak takip edilir. Tüm maddeler tamamlandı:
-> **8 / 8** arayüz aşaması ve **11 / 11** veritabanı aşaması **✅ YAPILDI**.
+> **10 / 10** arayüz aşaması ve **13 / 13** veritabanı aşaması **✅ YAPILDI**.
 
 ---
 
@@ -86,13 +94,17 @@ dis-klinigi-proje/
 │   ├── 06_views.sql                 # 9 raporlama / analiz view'ı
 │   ├── 07_seed_data.sql             # Örnek hasta, hizmet, tedavi ve randevu verisi
 │   ├── 08_verification.sql          # Nesne envanteri + CRUD / trigger doğrulama
-│   └── 09_report_procedures.sql     # 9 rapor + audit + dashboard stored procedure'leri
+│   ├── 09_report_procedures.sql     # 9 rapor + audit + dashboard stored procedure'leri
+│   ├── 10_auth.sql                  # Kullanicilar tablosu, SHA2_256 hash, giriş ve kullanıcı CRUD SP'leri
+│   └── 11_doctors.sql               # Doktorlar tablosu, DoktorID FK geçişi ve doktor CRUD SP'leri
 ├── DisKlinigi.WinForms/
 │   ├── App.config                   # Bağlantı dizesi (.\SQLEXPRESS / DisKlinigiDB)
-│   ├── Program.cs                   # Uygulama giriş noktası + hata günlüğü
+│   ├── Program.cs                   # Giriş noktası: önce LoginForm, sonra MainForm + hata günlüğü
 │   ├── Data/Db.cs                   # Yalnızca stored procedure kullanan veri katmanı
 │   └── UI/
-│       ├── MainForm.cs              # Dashboard + 6 modül kartı + rapor girişi
+│       ├── LoginForm.cs             # Kullanıcı adı / şifre giriş ekranı (sp_Kullanici_Giris)
+│       ├── AuthSession.cs           # Oturum açan kullanıcı, rol ve silme yetkisi
+│       ├── MainForm.cs              # Dashboard + 6 modül kartı + rapor girişi + oturum bilgisi
 │       ├── ReportsForm.cs           # 9 analiz view'ı, CSV dışa aktarma
 │       ├── Theme.cs                 # Renk paleti, buton/kart/grid stilleri, ikonlar
 │       ├── IconFactory.cs           # GDI+ ile üretilen vektörel ikonlar
@@ -103,12 +115,18 @@ dis-klinigi-proje/
     └── ekranlar/                    # Uygulama ekran görüntüleri (01–09)
 ```
 
+> `00_run_all.sql` çalışma sırası: `01 → 02 → 03 → 05 → 06 → 07 → 09 → 10 → 11 → 04 → 08`.
+> `10_auth.sql` ve `11_doctors.sql` çalışma listesinin sonuna eklenmiştir; `04_stored_procedures.sql`
+> içindeki tedavi/randevu prosedürleri `DoktorID` ve `Doktorlar` tablosuna başvurduğu için pratikte
+> `04` ve doğrulama scripti `08`, `11`'den sonra çalıştırılır. Bu sıra, temiz kurulumda derleme
+> hatası oluşmasını engeller.
+
 ### Katmanlar
 
 | Katman | Bileşen | Görev |
 |---|---|---|
-| Veri | 6 iş tablosu + `DenetimKayitlari` | 3NF uyumlu kalıcı veri ve denetim izi |
-| Erişim | 24 stored procedure | Parametreli, hatasız CRUD işlemleri |
+| Veri | 8 iş tablosu + `DenetimKayitlari` | 3NF uyumlu kalıcı veri, kullanıcı/rol ve denetim izi |
+| Erişim | 33 CRUD/yardımcı + 11 rapor stored procedure | Parametreli, hatasız CRUD, giriş ve raporlama işlemleri |
 | İş kuralları | 10 trigger | Bütünlük, çakışma kontrolü, otomatik denetim, soft delete |
 | Performans | 6 non-clustered index | PK dışındaki arama/filtreleme senaryoları |
 | Raporlama | 9 view | Gelir, randevu, tedarikçi ve doktor analizleri |
@@ -156,6 +174,7 @@ erDiagram
         int TedaviID PK
         int HastaID FK
         int HizmetID FK
+        int DoktorID FK
         nvarchar DoktorAdSoyad
         datetime2 TedaviTarihi
         tinyint Adet
@@ -167,11 +186,25 @@ erDiagram
         int RandevuID PK
         int HastaID FK
         int HizmetID FK
+        int DoktorID FK
         nvarchar DoktorAdSoyad
         datetime2 RandevuTarihi
         smallint SureDk
         varchar Durum
         bit SilindiMi
+    }
+    DOKTORLAR {
+        int DoktorID PK
+        nvarchar AdSoyad UK
+        bit AktifMi
+    }
+    KULLANICILAR {
+        int KullaniciID PK
+        nvarchar KullaniciAdi UK
+        varbinary SifreHash
+        varchar Rol
+        bit AktifMi
+        datetime2 OlusturmaTarihi
     }
     DENETIMKAYITLARI {
         bigint DenetimID PK
@@ -187,7 +220,14 @@ erDiagram
     MALZEMETEDARIKCILERI ||--o{ TEDAVIHIZMETLERI : "ana tedarikçidir"
     TEDAVIHIZMETLERI ||--o{ TEDAVIKAYITLARI : "uygulanır"
     TEDAVIHIZMETLERI ||--o{ RANDEVULAR : "planlanır"
+    DOKTORLAR ||--o{ TEDAVIKAYITLARI : "işlemi yapar"
+    DOKTORLAR ||--o{ RANDEVULAR : "randevu verir"
 ```
+
+> `TedaviKayitlari` ve `Randevular` üzerindeki `DoktorAdSoyad` kolonu **kaldırılmamıştır**;
+> eski kayıtların geçmişini korumak ve mevcut view/trigger/raporları bozmamak için `DoktorID` ile
+> senkron tutulan tarihsel/uyumluluk kolonu olarak kalmıştır. Yeni kayıtlarda asıl ilişki `DoktorID`
+> foreign key'i üzerinden kurulur.
 
 ### İlişkilerin özeti
 
@@ -199,10 +239,13 @@ erDiagram
 | `MalzemeTedarikcileri` → `TedaviHizmetleri` | 1 : N | `AnaTedarikciID` | Hizmetin temel malzeme tedarikçisi |
 | `TedaviHizmetleri` → `TedaviKayitlari` | 1 : N | `HizmetID` | Hizmet, tedavi kaydında uygulanır |
 | `TedaviHizmetleri` → `Randevular` | 1 : N | `HizmetID` | Randevu belirli bir hizmet için planlanır |
+| `Doktorlar` → `TedaviKayitlari` | 1 : N | `DoktorID` | Tedavi kaydını yapan doktor |
+| `Doktorlar` → `Randevular` | 1 : N | `DoktorID` | Randevuyu veren doktor |
 
 > **Not:** `DenetimKayitlari`, trigger'ların ürettiği teknik bir denetim (audit) tablosudur.
-> İş modelindeki altı tabloya ek olarak yalnızca izleme amacıyla eklenmiştir; tüm iş
-> ilişkileri yukarıdaki altı tablo üzerinden kuruludur.
+> `Kullanicilar` uygulama oturum açma ve rol yetkilendirmesi için eklenen bağımsız tablodur.
+> Bu iki tablo iş modelindeki sekiz tabloya ek olarak yalnızca izleme/güvenlik amacıyla eklenmiştir;
+> tüm iş ilişkileri yukarıdaki sekiz iş tablosu üzerinden kuruludur.
 
 ---
 
@@ -267,7 +310,8 @@ Gerçekleştirilen tedavi işlemlerini, tutarları ve ödeme durumunu tutar.
 | `TedaviID` | INT | PK, IDENTITY | Tedavi kaydı kimliği |
 | `HastaID` | INT | FK → `Hastalar` | Tedavi edilen hasta |
 | `HizmetID` | INT | FK → `TedaviHizmetleri` | Uygulanan hizmet |
-| `DoktorAdSoyad` | NVARCHAR(80) | NOT NULL | İşlemi yapan doktor |
+| `DoktorID` | INT | FK → `Doktorlar`, NOT NULL | İşlemi yapan doktor (asıl ilişki) |
+| `DoktorAdSoyad` | NVARCHAR(80) | NOT NULL (tarihsel) | Doktor adı; `DoktorID` ile senkron tutulan eski/uyumluluk kolonu |
 | `TedaviTarihi` | DATETIME2 | DEFAULT `SYSDATETIME()` | İşlem tarihi |
 | `Adet` | TINYINT | CHECK 1–20 | Uygulanan adet |
 | `BirimFiyat` | DECIMAL(10,2) | CHECK ≥ 0 | İşlem anındaki fiyat (tarihsel kayıt) |
@@ -286,7 +330,8 @@ Hasta randevularını, doktor ve durum bilgilerini tutar. Fiziksel silme yerine
 | `RandevuID` | INT | PK, IDENTITY | Randevu kimliği |
 | `HastaID` | INT | FK → `Hastalar` | Randevu sahibi hasta |
 | `HizmetID` | INT | FK → `TedaviHizmetleri`, NULL | Planlanan hizmet |
-| `DoktorAdSoyad` | NVARCHAR(80) | NOT NULL | Randevulu doktor |
+| `DoktorID` | INT | FK → `Doktorlar`, NOT NULL | Randevuyu veren doktor (asıl ilişki) |
+| `DoktorAdSoyad` | NVARCHAR(80) | NOT NULL (tarihsel) | Doktor adı; `DoktorID` ile senkron tutulan eski/uyumluluk kolonu |
 | `RandevuTarihi` | DATETIME2 | NOT NULL | Randevu başlangıcı |
 | `SureDk` | SMALLINT | CHECK > 0 | Randevu süresi |
 | `Durum` | VARCHAR(20) | CHECK | `Planlandi` / `Onaylandi` / `Tamamlandi` / `Iptal` / `Gelmedi` |
@@ -294,7 +339,29 @@ Hasta randevularını, doktor ve durum bilgilerini tutar. Fiziksel silme yerine
 | `SilindiMi` | BIT | DEFAULT 0 | Soft delete işareti |
 | `GuncellemeTarihi` | DATETIME2 | NULL | Son güncelleme zamanı |
 
-### 7. `DenetimKayitlari` (teknik tablo)
+### 7. `Doktorlar`
+Klinikte çalışan doktorların tekil kayıtları. `TedaviKayitlari` ve `Randevular` bu tabloya
+`DoktorID` foreign key'i ile bağlanır.
+
+| Sütun | Tip | Kısıt | Açıklama |
+|---|---|---|---|
+| `DoktorID` | INT | PK, IDENTITY | Doktor kimliği |
+| `AdSoyad` | NVARCHAR(80) | UNIQUE, NOT NULL | Doktor adı soyadı |
+| `AktifMi` | BIT | DEFAULT 1 | Aktiflik durumu |
+
+### 8. `Kullanicilar`
+DisKlinigiDB uygulamasına giriş yapan kullanıcı hesapları. Şifreler **düz metin olarak tutulmaz**.
+
+| Sütun | Tip | Kısıt | Açıklama |
+|---|---|---|---|
+| `KullaniciID` | INT | PK, IDENTITY | Kullanıcı kimliği |
+| `KullaniciAdi` | NVARCHAR(50) | UNIQUE, NOT NULL | Giriş kullanıcı adı |
+| `SifreHash` | VARBINARY(32) | NOT NULL | `HASHBYTES('SHA2_256', @Sifre)` ile üretilen özet |
+| `Rol` | VARCHAR(20) | CHECK (`Yonetici`, `Doktor`, `Resepsiyon`) | Yetki rolü |
+| `AktifMi` | BIT | DEFAULT 1 | Pasif hesaplar giriş yapamaz |
+| `OlusturmaTarihi` | DATETIME2(0) | DEFAULT `SYSDATETIME()` | Hesap oluşturma zamanı |
+
+### 9. `DenetimKayitlari` (teknik tablo)
 Trigger'ların otomatik yazdığı denetim izi.
 
 | Sütun | Tip | Açıklama |
@@ -315,7 +382,9 @@ Trigger'ların otomatik yazdığı denetim izi.
 |---|---|
 | **1NF** | Tüm sütunlar atomiktir; tekrarlayan grup veya virgülle ayrılmış liste yoktur. Telefon/adres gibi alanlar tek değer tutar. |
 | **2NF** | Her tablonun tek sütunlu surrogate PK'sı vardır; tüm non-key sütunlar tamamen PK'ya bağlıdır. Bileşik anahtar kullanılan yerlerde (`UNIQUE (KategoriID, HizmetAdi)`) yalnızca bütünlük kuralı vardır. |
-| **3NF** | Geçişli bağımlılıklar kaldırılmıştır: kategori bilgisi yalnızca `TedaviKategorileri`, tedarikçi bilgisi yalnızca `MalzemeTedarikcileri`, hasta bilgisi yalnızca `Hastalar` tablosundadır. Tedavi ve randevu kayıtları yalnızca FK taşır. |
+| **3NF** | Geçişli bağımlılıklar kaldırılmıştır: kategori bilgisi yalnızca `TedaviKategorileri`, tedarikçi bilgisi yalnızca `MalzemeTedarikcileri`, hasta bilgisi yalnızca `Hastalar`, doktor bilgisi yalnızca `Doktorlar` tablosundadır. Tedavi ve randevu kayıtları yalnızca FK taşır. |
+| **Doktor normalizasyonu** | `DoktorAdSoyad` serbest metni `Doktorlar.AdSoyad` üzerinden tekilleştirilmiştir; eski kayıtlar `UPDATE ... JOIN` ile `DoktorID`'ye bağlanmış, kolon veri kaybı olmaması için silinmemiştir. |
+| **Kullanıcı / rol** | Rol bilgisi yalnızca `Kullanicilar.Rol` sütununda tutulur; CHECK kısıtı `Yonetici`, `Doktor`, `Resepsiyon` değerlerine izin verir. Şifre özeti tek yönlü SHA2_256 hash'idir. |
 | **Tarihsel fiyat** | `TedaviKayitlari.BirimFiyat`, işlem anındaki fiyatı saklar. Bu bilinçli bir tasarım tercihidir; hizmet fiyatı sonradan değişse de geçmiş gelir bozulmaz. |
 | **Hesaplanan alan** | `ToplamTutar` persisted computed column'dur; uygulama tarafında tutarsız toplam oluşması engellenir. |
 
@@ -356,16 +425,23 @@ sqlcmd -S .\SQLEXPRESS -E -C -I -f 65001 -i 00_run_all.sql
 
 ### Yöntem 2 — SSMS ile adım adım
 
-Scriptleri **aşağıdaki sırayla** açıp çalıştırın:
+Scriptleri **aşağıdaki sırayla** açıp çalıştırın (`00_run_all.sql` ile aynı sıra):
 
 1. `01_create_database.sql` — veritabanını oluşturur.
 2. `02_tables.sql` — tabloları ve kısıtları oluşturur.
 3. `03_indexes.sql` — non-clustered index'leri ekler.
-4. `04_stored_procedures.sql` — 24 CRUD prosedürünü oluşturur.
-5. `05_triggers.sql` — 10 trigger'ı oluşturur.
-6. `06_views.sql` — 9 rapor view'ını oluşturur.
-7. `07_seed_data.sql` — örnek verileri yükler.
-8. `08_verification.sql` — nesne envanterini ve testleri çalıştırır.
+4. `05_triggers.sql` — 10 trigger'ı oluşturur.
+5. `06_views.sql` — 9 rapor view'ını oluşturur.
+6. `07_seed_data.sql` — örnek verileri yükler.
+7. `09_report_procedures.sql` — rapor, audit ve dashboard prosedürlerini oluşturur.
+8. `10_auth.sql` — `Kullanicilar` tablosunu, giriş prosedürünü ve tek yönetici hesabını (`admin / admin123`) ekler.
+9. `11_doctors.sql` — `Doktorlar` tablosunu ekler, mevcut doktor adlarını taşır, `DoktorID` FK'lerini kurar.
+10. `04_stored_procedures.sql` — 24 CRUD prosedürünü (doktor alanları dahil) oluşturur.
+11. `08_verification.sql` — nesne envanterini ve testleri çalıştırır.
+
+> Sıralama notu: `04_stored_procedures.sql` içindeki tedavi/randevu prosedürleri `DoktorID` ve
+> `Doktorlar` nesnelerine başvurduğundan `11_doctors.sql`'den sonra çalıştırılmalıdır.
+> `10_auth.sql` ve `11_doctors.sql`, `00_run_all.sql` çalışma listesinin sonuna eklenmiştir.
 
 ### Yöntem 3 — Docker (opsiyonel)
 
@@ -416,11 +492,28 @@ UNION ALL SELECT 'TedaviKategorileri', COUNT(*) FROM dbo.TedaviKategorileri
 UNION ALL SELECT 'MalzemeTedarikcileri', COUNT(*) FROM dbo.MalzemeTedarikcileri
 UNION ALL SELECT 'TedaviHizmetleri', COUNT(*) FROM dbo.TedaviHizmetleri
 UNION ALL SELECT 'TedaviKayitlari', COUNT(*) FROM dbo.TedaviKayitlari
-UNION ALL SELECT 'Randevular', COUNT(*) FROM dbo.Randevular;
+UNION ALL SELECT 'Randevular', COUNT(*) FROM dbo.Randevular
+UNION ALL SELECT 'Doktorlar', COUNT(*) FROM dbo.Doktorlar
+UNION ALL SELECT 'Kullanicilar', COUNT(*) FROM dbo.Kullanicilar;
 ```
 
 > Scriptler **tekrar çalıştırılabilir**: `02_tables.sql` mevcut tabloları düşürüp yeniden
-> oluşturur, `07_seed_data.sql` ise dolu veritabanında tekrar veri eklemez.
+> oluşturur, `07_seed_data.sql` dolu veritabanında tekrar veri eklemez; `10_auth.sql` tek
+> yönetici hesabını (`admin / admin123`) oluşturur/günceller ve eski çoklu demo hesapları kaldırır;
+> `11_doctors.sql` ise mevcut `DoktorID` eşleşmelerini korur.
+
+### Giriş bilgisi (tek hesap)
+
+`10_auth.sql` aşağıdaki tek hesabı SHA2_256 hash'li olarak oluşturur:
+
+| Kullanıcı adı | Şifre | Rol | Yetki |
+|---|---|---|---|
+| `admin` | `admin123` | `Yonetici` | Tüm ekranlar ve silme dahil tüm CRUD |
+
+> Rol altyapısı (`Yonetici`, `Doktor`, `Resepsiyon`) ve Resepsiyon rolünde silme kısıtı kodda
+> korunmaktadır; varsayılan kurulumda yalnızca `admin` hesabı bulunur. Yeni kullanıcılar
+> `dbo.sp_Kullanicilar_Insert` ile eklenir; şifre C# tarafında değil, veritabanında
+> `HASHBYTES('SHA2_256', @Sifre)` ile hash'lenir.
 
 ### Sorun Giderme
 
@@ -430,13 +523,15 @@ UNION ALL SELECT 'Randevular', COUNT(*) FROM dbo.Randevular;
 | `CREATE TABLE failed ... QUOTED_IDENTIFIER` | `sqlcmd` komutuna `-I` ekleyin (computed column için zorunlu) |
 | Türkçe karakterler bozuk görünüyor | `-f 65001` kullanın veya scriptleri SSMS ile çalıştırın |
 | `:r` ile dosya bulunamadı | Komutu `database` klasöründen çalıştırın |
+| `Invalid object name 'dbo.Doktorlar'` veya `Invalid column name 'DoktorID'` | `11_doctors.sql`'i `04_stored_procedures.sql`'den önce çalıştırın |
+| Girişte "Kullanıcı adı veya şifre hatalı" | `10_auth.sql`'in çalıştığını ve `admin / admin123` bilgilerinin doğru yazıldığını kontrol edin |
 | SSMS'te **Database Diagrams** görünmüyor | Yeni SSMS sürümlerinde kaldırıldı; Mermaid diyagramını kullanın |
 
 ---
 
 ## 🧩 Nesne Envanteri
 
-### Stored Procedure'ler (24)
+### Stored Procedure'ler (24 çekirdek CRUD + 4 kullanıcı + 4 doktor + 1 giriş = 33)
 
 | Tablo | Insert | Select | Update | Delete |
 |---|---|---|---|---|
@@ -446,6 +541,16 @@ UNION ALL SELECT 'Randevular', COUNT(*) FROM dbo.Randevular;
 | `TedaviHizmetleri` | `sp_TedaviHizmetleri_Insert` | `sp_TedaviHizmetleri_Select` | `sp_TedaviHizmetleri_Update` | `sp_TedaviHizmetleri_Delete` |
 | `TedaviKayitlari` | `sp_TedaviKayitlari_Insert` | `sp_TedaviKayitlari_Select` | `sp_TedaviKayitlari_Update` | `sp_TedaviKayitlari_Delete` |
 | `Randevular` | `sp_Randevular_Insert` | `sp_Randevular_Select` | `sp_Randevular_Update` | `sp_Randevular_Delete` |
+| `Kullanicilar` (10_auth) | `sp_Kullanicilar_Insert` | `sp_Kullanicilar_Select` | `sp_Kullanicilar_Update` | `sp_Kullanicilar_Delete` |
+| `Doktorlar` (11_doctors) | `sp_Doktorlar_Insert` | `sp_Doktorlar_Select` | `sp_Doktorlar_Update` | `sp_Doktorlar_Delete` |
+
+Ek olarak **`sp_Kullanici_Giris`** (`10_auth.sql`) kullanıcı adı + şifre doğrulamasını yapar;
+başarıda `KullaniciID`, `KullaniciAdi`, `Rol` döndürür, başarısızlıkta `THROW` ile Türkçe hata verir.
+
+> `sp_TedaviKayitlari_Insert/_Update` ve `sp_Randevular_Insert/_Update` yeni `@DoktorID INT = NULL`
+> parametresini kabul eder. Eski çağrıların bozulmaması için mevcut `@DoktorAdSoyad` parametresi
+> korunmuştur; yalnızca ad gönderilirse prosedür `Doktorlar` tablosunda eşleştirir, yoksa oluşturur
+> ve her iki kolonu senkron yazar. `Select` prosedürleri hem `DoktorID` hem `DoktorAdSoyad` döndürür.
 
 Tüm prosedürler `TRY...CATCH` ve `THROW` ile hata yönetimi yapar; anlamlı Türkçe hata
 mesajları döndürür. Insert prosedürleri yeni kaydın PK değerini `OUTPUT` parametresiyle verir.
@@ -527,7 +632,7 @@ DECLARE @TedaviID INT;
 EXEC dbo.sp_TedaviKayitlari_Insert
      @HastaID      = 1,
      @HizmetID     = 4,
-     @DoktorAdSoyad= N'Dr. Selin Aksoy',
+     @DoktorID     = 2,
      @Adet         = 1,
      @IndirimOrani = 10,
      @OdenenTutar  = 500,
@@ -543,13 +648,32 @@ DECLARE @RandevuID INT;
 EXEC dbo.sp_Randevular_Insert
      @HastaID      = 1,
      @HizmetID     = 1,
-     @DoktorAdSoyad= N'Dr. Selin Aksoy',
+     @DoktorID     = 4,
      @RandevuTarihi= '2027-01-15 10:00:00',
      @SureDk       = 30,
      @Durum        = 'Planlandi',
      @YeniRandevuID= @RandevuID OUTPUT;
 
 EXEC dbo.sp_Randevular_Delete @RandevuID = @RandevuID;
+```
+
+> Geriye dönük uyumluluk: `@DoktorID` yerine yalnızca `@DoktorAdSoyad = N'Dr. Selin Aksoy'`
+> gönderen eski çağrılar da çalışmaya devam eder; prosedür doktoru `Doktorlar` tablosunda bulur
+> (yoksa ekler) ve `DoktorID` ile `DoktorAdSoyad` alanlarını birlikte yazar.
+
+### Doktor ve kullanıcı işlemleri
+
+```sql
+EXEC dbo.sp_Doktorlar_Select;
+
+DECLARE @YeniDoktorID INT;
+EXEC dbo.sp_Doktorlar_Insert
+     @AdSoyad      = N'Dr. Ayşe Kaya',
+     @YeniDoktorID = @YeniDoktorID OUTPUT;
+
+EXEC dbo.sp_Kullanici_Giris
+     @KullaniciAdi = N'admin',
+     @Sifre        = N'admin123';
 ```
 
 ### Rapor view'ları
@@ -570,10 +694,33 @@ SELECT * FROM dbo.vw_HastaTedaviOzeti ORDER BY KalanBakiye DESC;
 
 ## 🖥️ Windows Forms Arayüzü
 
-Kurumsal klinik temasına sahip masaüstü uygulama, veritabanındaki **6 iş tablosunun tamamını**
-yönetir. Tüm ekranlar `sp_*` stored procedure'leri ile çalışır; C# içinde ham SQL yoktur.
-Arayüz, satış otomasyonu hissi veren lacivert–turkuaz palet, kart tabanlı dashboard,
-ikonlu butonlar ve yüksek DPI uyumlu ölçekleme ile tasarlanmıştır.
+Kurumsal klinik temasına sahip masaüstü uygulama, açılışta giriş ekranı ile başlar; oturum açtıktan
+sonra veritabanındaki **6 çekirdek iş tablosunu** yönetir. Tüm ekranlar `sp_*` stored procedure'leri
+ile çalışır; C# içinde ham SQL yoktur. Arayüz, satış otomasyonu hissi veren lacivert–turkuaz palet,
+kart tabanlı dashboard, ikonlu butonlar ve yüksek DPI uyumlu ölçekleme ile tasarlanmıştır.
+
+### Giriş ekranı ve roller
+
+Uygulama başlatıldığında ilk olarak `LoginForm` açılır (`Program.cs` → `ShowDialog`). Kullanıcı adı
+ve şifre `sp_Kullanici_Giris` prosedürüne iletilir; prosedür şifreyi `HASHBYTES('SHA2_256', ...)`
+ile karşılaştırır. Giriş başarılıysa `AuthSession` (`KullaniciID`, `KullaniciAdi`, `Rol`) doldurulur
+ve ana ekran açılır. Yanlış bilgide form içinde Türkçe hata mesajı gösterilir, pencere kapatılırsa
+uygulama hiçbir ekran açmadan sonlanır.
+
+| Öğe | Davranış |
+|---|---|
+| Kullanıcı adı / şifre | Zorunlu alanlar; şifre girişi maskelenir (`UseSystemPasswordChar`) |
+| **Giriş Yap** | `sp_Kullanici_Giris` çağrısı; başarıda `Rol` + `KullaniciID` döner |
+| Hatalı giriş | "Kullanıcı adı veya şifre hatalı ya da hesap pasif." mesajı `Theme.Danger` renginde gösterilir |
+| İptal / pencereyi kapatma | `ShowDialog` sonucu `OK` değilse uygulama kapanır |
+| Ana ekran başlığı | Sağ altta `Oturum: <kullanıcı> • Rol: <rol>` bilgisi gösterilir |
+| `Resepsiyon` rolü | Yönetim formlarındaki **Sil** butonu devre dışı bırakılır; `OnDelete` ayrıca yetki kontrolü yapar (silme kodu korunur) |
+| `Yonetici` / `Doktor` | Tüm ekranlarda tam CRUD (silme dahil) kullanılabilir |
+
+Varsayılan giriş bilgisi: `admin / admin123` (Yönetici). Rol altyapısı (`Yonetici`, `Doktor`,
+`Resepsiyon`) ve Resepsiyon rolünde silme kısıtı kodda korunmaktadır; kurulumda tek hesap bulunur.
+
+![Giriş ekranı](docs/ekranlar/10-giris.png)
 
 ### Ana ekran — Dashboard
 
@@ -581,7 +728,7 @@ ikonlu butonlar ve yüksek DPI uyumlu ölçekleme ile tasarlanmıştır.
 
 | Bölüm | İçerik |
 |---|---|
-| Üst başlık | Diş logosu, sistem adı, **Yenile** ve **Raporlar / İstatistikler** butonları |
+| Üst başlık | Diş logosu, sistem adı, **Yenile** ve **Raporlar / İstatistikler** butonları; sağ altta oturum kullanıcısı ve rolü |
 | KPI kartları | Aktif hasta, bugünkü randevu, gelecek randevu, toplam tedavi, aylık gelir, kalan bakiye (`sp_Dashboard_Ozet`) |
 | Modül kartları | 3 × 2 düzende 6 iş tablosu; ikon, açıklama, hover efekti ve **Yönet →** bağlantısı |
 | Rapor bandı | 9 analiz view'ına giriş (**Raporları Aç**) |
@@ -596,9 +743,15 @@ Her modül kendi formunda açılır ve **ayrı butonlarla** dört CRUD işlemini
 | **Hastalar** | `Hastalar` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Trigger test merkezi (3 test) |
 | **Tedavi Hizmetleri** | `TedaviHizmetleri` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Kategori + tedarikçi açılır listeleri |
 | **Malzeme Tedarikçileri** | `MalzemeTedarikcileri` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Vergi / sözleşme alanları |
-| **Tedavi Kayıtları** | `TedaviKayitlari` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Trigger test merkezi (3 test) |
-| **Randevular** | `Randevular` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Trigger test merkezi + "Silinenleri göster" |
+| **Tedavi Kayıtları** | `TedaviKayitlari` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Doktor açılır listesi (`sp_Doktorlar_Select`), trigger test merkezi (3 test) |
+| **Randevular** | `Randevular` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Doktor açılır listesi, trigger test merkezi + "Silinenleri göster" |
 | **Tedavi Kategorileri** | `TedaviKategorileri` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Hizmet sayısı / gelir özeti kolonları |
+
+> **Doktor alanı:** Tedavi Kayıtları ve Randevular formlarında eski serbest metin kutusu yerine
+> `Doktorlar` tablosundan beslenen bir **ComboBox** kullanılır. Seçilen `DoktorID` Insert/Update
+> prosedürlerine gönderilir; eski kayıtlar `DoktorID` üzerinden eşleşerek açılır listede seçili gelir
+> ve grid'de tarihsel `DoktorAdSoyad` görünmeye devam eder. `Resepsiyon` rolünde **Sil** butonu tüm
+> yönetim formlarında pasif (gri) görünür.
 
 Ortak form yapısı:
 
@@ -608,6 +761,10 @@ Ortak form yapısı:
 4. **Kayıt bilgileri** — alan bazlı doğrulama (`*` zorunlu), açılır listeler, tarih seçiciler.
 5. **CRUD butonları** — ➕ **Ekle**, ✏️ **Güncelle**, 🗑️ **Sil** (silme kırmızı ton).
 6. **Trigger test merkezi** — yalnızca `Hastalar`, `TedaviKayitlari` ve `Randevular` formlarında.
+
+Tutar kolonları listede `1.234,56 TL` biçiminde gösterilir: `BirimFiyat` (Tedavi Hizmetleri,
+Tedavi Kayıtları), `IndirimOrani`, `ToplamTutar`, `OdenenTutar`, `KalanTutar` (Tedavi Kayıtları)
+ve `ToplamGelir` (Malzeme Tedarikçileri, Tedavi Kategorileri).
 
 ![Hastalar formu](docs/ekranlar/02-hastalar.png)
 
@@ -650,6 +807,12 @@ Sol taraftaki numaralı listeden 9 rapor seçilir; sağdaki `DataGridView` ilgil
 stored procedure'ün çıktısını gösterir. Üstteki araç çubuğunda **Yenile**, **CSV Dışa Aktar**
 ve satır sayısı / prosedür adı bilgisi yer alır.
 
+Tutar içeren kolonlar raporda `1.234,56 TL` biçiminde gösterilir: `BirimFiyat`,
+`ToplamHarcama`, `OdenenTutar`, `KalanBakiye`, `BrutGelir`, `IndirimTutari`, `NetGelir`,
+`TahsilEdilen`, `Tahsilat`, `OrtalamaHizmetFiyati`, `EnDusukFiyat`, `EnYuksekFiyat`,
+`TedaviGeliri`, `ToplamGelir`, `OrtalamaTedaviTutari` ve `ToplamTedaviTutari`. Adet, gün ve
+yüzde (`Yuzde`) kolonlarına `TL` eklenmez.
+
 | # | Rapor | Stored Procedure |
 |:-:|---|---|
 | 01 | En Pahalı Tedavi Hizmetleri | `sp_Rapor_EnPahaliHizmetler` |
@@ -686,6 +849,7 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 | ⏱️ `clock` | Süre / trend | Zaman |
 | ⚠️ `warning` | Kural testleri | Uyarı / beklenen hata |
 | ✖️ `close` | Kapat | Ekranı kapat |
+| 🔑 `login` | Giriş Yap | Oturum açma |
 | 💾 `save` / 📤 `export` / ☰ `list` | Kaydet, CSV, liste | Dosya işlemleri |
 
 ### Arayüz teknik yapısı
@@ -693,12 +857,14 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 | Bileşen | Görev |
 |---|---|
 | `ManagementForm` | 6 formun ortak CRUD motoru: arama, grid, seçim, doğrulama, hata yönetimi |
-| `FieldSpec` / `EditorField` | Alan tanımı + uygun editör (metin, sayı, tarih, onay kutusu, açılır liste) |
+| `FieldSpec` / `EditorField` | Alan tanımı + uygun editör (metin, sayı, tarih, onay kutusu, açılır liste, `Lookup` ComboBox) |
 | `TriggerTestPanel` | Trigger test merkezi iskeleti; günlük, aksiyon akışı ve denetim tablosu |
+| `AuthSession` | Oturum açan kullanıcının kimliği, adı, rolü ve `CanDelete` yetki kararı |
+| `LoginForm` | Tema stillerini kullanan giriş ekranı; `sp_Kullanici_Giris` ile doğrulama |
 | `Theme` | Renk paleti, gradyan, yuvarlatılmış kartlar, buton tonları, grid stili |
 | `IconFactory` | Harici görsel olmadan üretilen ikonlar (16–150 px ölçeklenebilir) |
 | `Db` | `CommandType.StoredProcedure` tabanlı veri erişimi, tipli parametre yardımcıları |
-| `Program` | Giriş noktası, global hata yakalama ve `%TEMP%\disklinigi-crash.log` günlüğü |
+| `Program` | Giriş noktası: önce `LoginForm`, sonra `MainForm`; global hata yakalama ve `%TEMP%\disklinigi-crash.log` günlüğü |
 
 ---
 
@@ -706,10 +872,10 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 
 `08_verification.sql` aşağıdaki kontrolleri otomatik yapar:
 
-- Tablo satır sayıları ve nesne envanteri (24 SP, 10 trigger, 6 index, 9 view)
+- Tablo satır sayıları ve nesne envanteri (33 CRUD/yardımcı + 11 rapor SP, 10 trigger, 6 index, 9 view)
 - `INSERT → UPDATE → DELETE` CRUD döngüsü (transaction içinde, geri alınır)
 - `INSTEAD OF DELETE` soft delete davranışı
-- Doktor randevu çakışma trigger'ının hata üretmesi
+- Doktor randevu çakışma trigger'ının hata üretmesi (eski `@DoktorAdSoyad` çağrısıyla)
 - Tüm rapor view'larından örnek çıktı
 
 ### Kurulum test sonuçları
@@ -717,8 +883,8 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 | Kontrol | Beklenen | Sonuç |
 |---|---|---|
 | Veritabanı oluşturma | `DisKlinigiDB` mevcut | ✅ Oluşturuldu (SQL Server 2025 Express) |
-| Tablo sayısı | 6 iş tablosu + 1 denetim tablosu | ✅ 7 |
-| Stored procedure | 24 CRUD + 11 rapor/yardımcı | ✅ 35 (24 CRUD, 9 rapor, 1 audit, 1 dashboard) |
+| Tablo sayısı | 8 iş tablosu + 1 denetim tablosu | ✅ 9 |
+| Stored procedure | 33 CRUD/yardımcı + 11 rapor/yardımcı | ✅ 44 (33 CRUD/giriş, 9 rapor, 1 audit, 1 dashboard) |
 | Trigger | 10 | ✅ 10 (1 `INSTEAD OF DELETE`) |
 | Non-clustered index | 6 | ✅ 6 (3 tablo) |
 | View | 9 | ✅ 9 |
@@ -726,8 +892,19 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 | CRUD testi | Ekle / oku / güncelle / sil başarılı | ✅ Tüm adımlar başarılı |
 | Soft delete testi | `SilindiMi = 1` | ✅ Randevu fiziksel silinmedi |
 | Çakışma testi | Beklenen hata mesajı | ✅ "Doktorun bu saat aralığında başka bir randevusu bulunuyor..." |
+| `10_auth.sql` | Tablo + giriş + tek yönetici hesabı | ✅ `admin / admin123` SHA2_256 hash'li; `Kullanicilar` satır sayısı 1 |
+| Raporlar TL biçimi | Tutar kolonlarında `TL` | ✅ 9 raporda tutar kolonları `1.234,56 TL`; `Yuzde` ve adetler biçimsiz |
+| `11_doctors.sql` geçişi | Eski doktor adları `Doktorlar`'a taşınır, `DoktorID` eşleşir | ✅ 4 doktor; 18 tedavi + 14 randevu kaydında `NULL DoktorID = 0` |
+| Temiz kurulum (`00_run_all.sql`) | Hatasız tamamlanma | ✅ Yeni test veritabanında `EXIT=0`, doğrulama tamamlandı |
 | WinForms derleme | 0 hata | ✅ MSBuild Debug + Release başarılı |
-| Ana ekran | KPI + 6 modül kartı | ✅ Bağlı; 10 hasta, 4 gelecek randevu, 24.550,00 ₺ aylık gelir |
+| Giriş ekranı | Uygulama açılışında görünür | ✅ `LoginForm` açıldı, tema/ikon düzeni doğrulandı |
+| Hatalı giriş | Türkçe hata mesajı | ✅ "Kullanıcı adı veya şifre hatalı." kırmızı metinle gösterildi |
+| Doğru giriş (`admin / admin123`) | Ana ekran + oturum bilgisi | ✅ "Oturum: admin • Rol: Yönetici"; KPI ve modüller yüklendi |
+| Giriş iptali | Uygulama kapanır | ✅ Giriş penceresi kapatılınca süreç sonlandı |
+| Resepsiyon rolü | Sil butonu pasif | ✅ Kod korunuyor; `Resepsiyon` rolüyle girişte "Sil" gri/pasif ve `OnDelete` engelli (varsayılan kurulumda tek hesap `admin`) |
+| Doktor ComboBox | `sp_Doktorlar_Select` ile dolar | ✅ Tedavi Kayıtları ve Randevular formlarında 4 doktor listelendi, mevcut kayıt seçili geldi |
+| Doktorlu kayıt | `DoktorID` + `DoktorAdSoyad` birlikte yazılır | ✅ Insert/Update sonrası iki kolon senkron; eski kayıtlar ve `vw_DoktorPerformansi` çalışıyor |
+| WinForms arayüzü | KPI + 6 modül kartı + raporlar | ✅ Bağlı; 10 hasta, 4 gelecek randevu, 27.050,00 ₺ aylık gelir |
 | 6 yönetim formu | CRUD butonları ve grid | ✅ Açıldı, kayıtlar stored procedure ile listelendi |
 | Trigger test merkezi | Günlük + denetim tablosu | ✅ Insert/Update/Delete döngüsü 3 audit kaydı üretti |
 | Raporlar ekranı | 9 rapor | ✅ `sp_Rapor_EnPahaliHizmetler` dahil tüm raporlar DataGridView'de dolu |
@@ -741,7 +918,8 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 
 | Karar | Gerekçe |
 |---|---|
-| `DoktorAdSoyad` alanı tedavi/randevu tablosunda | Kapsam altı tablo ile sınırlı tutuldu. Gerçek üretimde `Doktorlar` tablosu ve `DoktorID` FK'sı önerilir. |
+| `Doktorlar` tablosu + `DoktorID` FK'sı; `DoktorAdSoyad` tarihsel kolon | Doktor adları serbest metinden normalize edildi. Veri kaybı ve mevcut trigger/view/rapor kırılmasını önlemek için eski kolon silinmedi; yeni kayıtlarda ve güncellemelerde `DoktorID` ile senkron tutulur. Eski çağrılar `@DoktorAdSoyad` ile geriye dönük uyumludur. |
+| `Kullanicilar` + rol tabanlı yetki | Şifreler SHA2_256 hash ile saklanır; roller CHECK kısıtıyla sınırlandırılır. Resepsiyon rolünde silme butonu pasif yapılır, ayrıca sunucu tarafı prosedürler iş kurallarını doğrular. |
 | `BirimFiyat` snapshot | Geçmiş gelir raporlarının fiyat değişiminden etkilenmemesi için. |
 | Soft delete (`Randevular`) | Randevu geçmişinin ve denetim izinin kaybolmaması için `INSTEAD OF DELETE` kullanıldı. |
 | `DenetimKayitlari` | Trigger tabanlı otomatik audit; iş modelini kirletmeyen teknik tablo. |
@@ -752,7 +930,8 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 
 ## 🛣️ Yol Haritası (opsiyonel geliştirmeler)
 
-- [ ] `Doktorlar` ve `KlinikSubeleri` tabloları ile çok şubeli yapı
+- [x] `Doktorlar` tablosu ve `DoktorID` FK'sı (tamamlandı — `database/11_doctors.sql`)
+- [ ] `KlinikSubeleri` tablosu ile çok şubeli yapı
 - [ ] `Malzemeler` + `HizmetMalzemeleri` ile çoktan-çoğa malzeme takibi
 - [ ] Ödeme hareketleri tablosu ve taksit yönetimi
 - [ ] E-posta / SMS randevu hatırlatma entegrasyonu

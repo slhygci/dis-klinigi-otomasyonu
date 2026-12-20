@@ -577,7 +577,7 @@ GO
 CREATE OR ALTER PROCEDURE dbo.sp_TedaviKayitlari_Insert
     @HastaID       INT,
     @HizmetID      INT,
-    @DoktorAdSoyad NVARCHAR(80),
+    @DoktorAdSoyad NVARCHAR(80) = NULL,
     @TedaviTarihi  DATETIME2(0) = NULL,
     @Adet          TINYINT = 1,
     @BirimFiyat    DECIMAL(10,2) = NULL,
@@ -585,6 +585,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_TedaviKayitlari_Insert
     @OdenenTutar   DECIMAL(10,2) = 0,
     @OdemeDurumu   VARCHAR(20) = NULL,
     @Notlar        NVARCHAR(300) = NULL,
+    @DoktorID      INT = NULL,
     @YeniTedaviID  INT = NULL OUTPUT
 AS
 BEGIN
@@ -596,6 +597,31 @@ BEGIN
 
         IF NOT EXISTS (SELECT 1 FROM dbo.TedaviHizmetleri WHERE HizmetID = @HizmetID)
             THROW 50402, N'Geçerli bir tedavi hizmeti seçilmelidir.', 1;
+
+        IF @DoktorID IS NULL AND NULLIF(LTRIM(RTRIM(@DoktorAdSoyad)), N'') IS NOT NULL
+        BEGIN
+            SET @DoktorAdSoyad = LTRIM(RTRIM(@DoktorAdSoyad));
+
+            SELECT @DoktorID = DoktorID
+              FROM dbo.Doktorlar
+             WHERE AdSoyad = @DoktorAdSoyad;
+
+            IF @DoktorID IS NULL
+            BEGIN
+                INSERT INTO dbo.Doktorlar (AdSoyad) VALUES (@DoktorAdSoyad);
+                SET @DoktorID = CAST(SCOPE_IDENTITY() AS INT);
+            END
+        END
+
+        IF @DoktorID IS NULL
+            THROW 50403, N'Geçerli bir doktor seçilmelidir.', 1;
+
+        SELECT @DoktorAdSoyad = AdSoyad
+          FROM dbo.Doktorlar
+         WHERE DoktorID = @DoktorID;
+
+        IF @DoktorAdSoyad IS NULL
+            THROW 50409, N'Seçilen doktor bulunamadı.', 1;
 
         IF @BirimFiyat IS NULL
             SELECT @BirimFiyat = BirimFiyat
@@ -613,10 +639,10 @@ BEGIN
             END;
 
         INSERT INTO dbo.TedaviKayitlari
-            (HastaID, HizmetID, DoktorAdSoyad, TedaviTarihi, Adet,
+            (HastaID, HizmetID, DoktorID, DoktorAdSoyad, TedaviTarihi, Adet,
              BirimFiyat, IndirimOrani, OdenenTutar, OdemeDurumu, Notlar)
         VALUES
-            (@HastaID, @HizmetID, @DoktorAdSoyad, COALESCE(@TedaviTarihi, SYSDATETIME()), @Adet,
+            (@HastaID, @HizmetID, @DoktorID, @DoktorAdSoyad, COALESCE(@TedaviTarihi, SYSDATETIME()), @Adet,
              @BirimFiyat, @IndirimOrani, @OdenenTutar, @OdemeDurumu, @Notlar);
 
         SET @YeniTedaviID = CAST(SCOPE_IDENTITY() AS INT);
@@ -646,6 +672,7 @@ BEGIN
         tk.HizmetID,
         s.HizmetAdi,
         k.KategoriAdi,
+        tk.DoktorID,
         tk.DoktorAdSoyad,
         tk.TedaviTarihi,
         tk.Adet,
@@ -680,7 +707,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_TedaviKayitlari_Update
     @IndirimOrani  DECIMAL(5,2) = NULL,
     @OdenenTutar   DECIMAL(10,2) = NULL,
     @OdemeDurumu   VARCHAR(20) = NULL,
-    @Notlar        NVARCHAR(300) = NULL
+    @Notlar        NVARCHAR(300) = NULL,
+    @DoktorID      INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -696,6 +724,30 @@ BEGIN
         IF @HizmetID IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM dbo.TedaviHizmetleri WHERE HizmetID = @HizmetID)
             THROW 50406, N'Geçerli bir tedavi hizmeti seçilmelidir.', 1;
+
+        IF @DoktorID IS NOT NULL
+        BEGIN
+            SELECT @DoktorAdSoyad = AdSoyad
+              FROM dbo.Doktorlar
+             WHERE DoktorID = @DoktorID;
+
+            IF @DoktorAdSoyad IS NULL
+                THROW 50410, N'Seçilen doktor bulunamadı.', 1;
+        END
+        ELSE IF NULLIF(LTRIM(RTRIM(@DoktorAdSoyad)), N'') IS NOT NULL
+        BEGIN
+            SET @DoktorAdSoyad = LTRIM(RTRIM(@DoktorAdSoyad));
+
+            SELECT @DoktorID = DoktorID
+              FROM dbo.Doktorlar
+             WHERE AdSoyad = @DoktorAdSoyad;
+
+            IF @DoktorID IS NULL
+            BEGIN
+                INSERT INTO dbo.Doktorlar (AdSoyad) VALUES (@DoktorAdSoyad);
+                SET @DoktorID = CAST(SCOPE_IDENTITY() AS INT);
+            END
+        END
 
         DECLARE @MevcutAdet TINYINT,
                 @MevcutBirimFiyat DECIMAL(10,2),
@@ -735,6 +787,7 @@ BEGIN
         UPDATE dbo.TedaviKayitlari
         SET HastaID       = COALESCE(@HastaID, HastaID),
             HizmetID      = COALESCE(@HizmetID, HizmetID),
+            DoktorID      = COALESCE(@DoktorID, DoktorID),
             DoktorAdSoyad = COALESCE(@DoktorAdSoyad, DoktorAdSoyad),
             TedaviTarihi  = COALESCE(@TedaviTarihi, TedaviTarihi),
             Adet          = COALESCE(@Adet, Adet),
@@ -778,18 +831,22 @@ GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_Randevular_Insert
     @HastaID       INT,
-    @DoktorAdSoyad NVARCHAR(80),
-    @RandevuTarihi DATETIME2(0),
+    @DoktorAdSoyad NVARCHAR(80) = NULL,
+    @RandevuTarihi DATETIME2(0) = NULL,
     @HizmetID      INT = NULL,
     @SureDk        SMALLINT = 30,
     @Durum         VARCHAR(20) = 'Planlandi',
     @Notlar        NVARCHAR(300) = NULL,
+    @DoktorID      INT = NULL,
     @YeniRandevuID INT = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
 
     BEGIN TRY
+        IF @RandevuTarihi IS NULL
+            THROW 50507, N'Randevu tarihi zorunludur.', 1;
+
         IF NOT EXISTS (SELECT 1 FROM dbo.Hastalar WHERE HastaID = @HastaID)
             THROW 50501, N'Geçerli bir hasta seçilmelidir.', 1;
 
@@ -797,10 +854,35 @@ BEGIN
            AND NOT EXISTS (SELECT 1 FROM dbo.TedaviHizmetleri WHERE HizmetID = @HizmetID)
             THROW 50502, N'Geçerli bir tedavi hizmeti seçilmelidir.', 1;
 
+        IF @DoktorID IS NULL AND NULLIF(LTRIM(RTRIM(@DoktorAdSoyad)), N'') IS NOT NULL
+        BEGIN
+            SET @DoktorAdSoyad = LTRIM(RTRIM(@DoktorAdSoyad));
+
+            SELECT @DoktorID = DoktorID
+              FROM dbo.Doktorlar
+             WHERE AdSoyad = @DoktorAdSoyad;
+
+            IF @DoktorID IS NULL
+            BEGIN
+                INSERT INTO dbo.Doktorlar (AdSoyad) VALUES (@DoktorAdSoyad);
+                SET @DoktorID = CAST(SCOPE_IDENTITY() AS INT);
+            END
+        END
+
+        IF @DoktorID IS NULL
+            THROW 50508, N'Geçerli bir doktor seçilmelidir.', 1;
+
+        SELECT @DoktorAdSoyad = AdSoyad
+          FROM dbo.Doktorlar
+         WHERE DoktorID = @DoktorID;
+
+        IF @DoktorAdSoyad IS NULL
+            THROW 50509, N'Seçilen doktor bulunamadı.', 1;
+
         INSERT INTO dbo.Randevular
-            (HastaID, HizmetID, DoktorAdSoyad, RandevuTarihi, SureDk, Durum, Notlar)
+            (HastaID, HizmetID, DoktorID, DoktorAdSoyad, RandevuTarihi, SureDk, Durum, Notlar)
         VALUES
-            (@HastaID, @HizmetID, @DoktorAdSoyad, @RandevuTarihi, @SureDk, @Durum, @Notlar);
+            (@HastaID, @HizmetID, @DoktorID, @DoktorAdSoyad, @RandevuTarihi, @SureDk, @Durum, @Notlar);
 
         SET @YeniRandevuID = CAST(SCOPE_IDENTITY() AS INT);
 
@@ -831,6 +913,7 @@ BEGIN
         h.Telefon AS HastaTelefon,
         r.HizmetID,
         s.HizmetAdi,
+        r.DoktorID,
         r.DoktorAdSoyad,
         r.RandevuTarihi,
         r.SureDk,
@@ -862,7 +945,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_Randevular_Update
     @RandevuTarihi DATETIME2(0) = NULL,
     @SureDk        SMALLINT = NULL,
     @Durum         VARCHAR(20) = NULL,
-    @Notlar        NVARCHAR(300) = NULL
+    @Notlar        NVARCHAR(300) = NULL,
+    @DoktorID      INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -879,9 +963,34 @@ BEGIN
            AND NOT EXISTS (SELECT 1 FROM dbo.TedaviHizmetleri WHERE HizmetID = @HizmetID)
             THROW 50505, N'Geçerli bir tedavi hizmeti seçilmelidir.', 1;
 
+        IF @DoktorID IS NOT NULL
+        BEGIN
+            SELECT @DoktorAdSoyad = AdSoyad
+              FROM dbo.Doktorlar
+             WHERE DoktorID = @DoktorID;
+
+            IF @DoktorAdSoyad IS NULL
+                THROW 50510, N'Seçilen doktor bulunamadı.', 1;
+        END
+        ELSE IF NULLIF(LTRIM(RTRIM(@DoktorAdSoyad)), N'') IS NOT NULL
+        BEGIN
+            SET @DoktorAdSoyad = LTRIM(RTRIM(@DoktorAdSoyad));
+
+            SELECT @DoktorID = DoktorID
+              FROM dbo.Doktorlar
+             WHERE AdSoyad = @DoktorAdSoyad;
+
+            IF @DoktorID IS NULL
+            BEGIN
+                INSERT INTO dbo.Doktorlar (AdSoyad) VALUES (@DoktorAdSoyad);
+                SET @DoktorID = CAST(SCOPE_IDENTITY() AS INT);
+            END
+        END
+
         UPDATE dbo.Randevular
         SET HastaID         = COALESCE(@HastaID, HastaID),
             HizmetID        = COALESCE(@HizmetID, HizmetID),
+            DoktorID        = COALESCE(@DoktorID, DoktorID),
             DoktorAdSoyad   = COALESCE(@DoktorAdSoyad, DoktorAdSoyad),
             RandevuTarihi   = COALESCE(@RandevuTarihi, RandevuTarihi),
             SureDk          = COALESCE(@SureDk, SureDk),

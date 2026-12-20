@@ -80,8 +80,6 @@ BEGIN
 END;
 GO
 
-/
-
 CREATE OR ALTER PROCEDURE dbo.sp_DenetimKayitlari_Select
     @TabloAdi NVARCHAR(60) = NULL,
     @Top      INT = 50

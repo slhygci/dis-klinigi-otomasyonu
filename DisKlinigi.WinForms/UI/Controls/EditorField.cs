@@ -673,7 +673,13 @@ namespace DisKlinigi.WinForms.UI.Controls
 
         private static bool TryDecimal(string text, out decimal value)
         {
-            string cleaned = text.Replace(" ", string.Empty).Replace("₺", string.Empty);
+            string cleaned = text
+                .Replace(" ", string.Empty)
+                .Replace("\u00A0", string.Empty)
+                .Replace("₺", string.Empty)
+                .Replace("TL", string.Empty)
+                .Replace("Tl", string.Empty)
+                .Replace("tl", string.Empty);
 
             if (decimal.TryParse(cleaned, NumberStyles.Number, CultureInfo.CurrentCulture, out value))
             {

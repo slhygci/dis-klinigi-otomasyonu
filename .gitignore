@@ -1,0 +1,23 @@
+# SQL Server yedek ve geçici dosyaları
+*.bak
+*.trn
+*.mdf
+*.ldf
+*.ndf
+*.log
+
+# Visual Studio / SSMS
+.vs/
+*.user
+*.suo
+bin/
+obj/
+
+# İşletim sistemi
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Editör
+.vscode/
+.idea/

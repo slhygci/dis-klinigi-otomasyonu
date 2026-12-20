@@ -24,6 +24,26 @@ namespace DisKlinigi.WinForms.UI
         private static readonly Font NavDescriptionFont = Theme.Ui(8.25f);
         private static readonly Font NavCountFont = Theme.Ui(7.75f, FontStyle.Bold);
 
+        private static readonly HashSet<string> MoneyColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "BirimFiyat",
+            "ToplamHarcama",
+            "OdenenTutar",
+            "KalanBakiye",
+            "BrutGelir",
+            "IndirimTutari",
+            "NetGelir",
+            "TahsilEdilen",
+            "Tahsilat",
+            "OrtalamaHizmetFiyati",
+            "EnDusukFiyat",
+            "EnYuksekFiyat",
+            "TedaviGeliri",
+            "ToplamGelir",
+            "OrtalamaTedaviTutari",
+            "ToplamTedaviTutari"
+        };
+
         private readonly List<ReportItem> _items = new List<ReportItem>();
         private ListBox _nav;
         private DataGridView _grid;
@@ -226,6 +246,7 @@ namespace DisKlinigi.WinForms.UI
 
             _grid = new DataGridView { Dock = DockStyle.Fill };
             Theme.StyleGrid(_grid);
+            _grid.CellFormatting += Grid_CellFormatting;
 
             reportCard.Controls.Add(_grid);
             reportCard.Controls.Add(toolbar);
@@ -354,6 +375,33 @@ namespace DisKlinigi.WinForms.UI
                 new Rectangle(e.Bounds.Right - 38, e.Bounds.Y + 11, 26, 16),
                 selected ? Theme.PrimaryDark : Theme.Border,
                 TextFormatFlags.Right);
+        }
+
+        private void Grid_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.Value == null || e.Value == DBNull.Value)
+            {
+                return;
+            }
+
+            string columnName = _grid.Columns[e.ColumnIndex].Name;
+            if (!MoneyColumns.Contains(columnName))
+            {
+                return;
+            }
+
+            decimal amount;
+            try
+            {
+                amount = Convert.ToDecimal(e.Value, CultureInfo.CurrentCulture);
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            e.Value = amount.ToString("N2", CultureInfo.CurrentCulture) + " TL";
+            e.FormattingApplied = true;
         }
 
         private void LoadReport()

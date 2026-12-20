@@ -180,10 +180,30 @@ namespace DisKlinigi.WinForms.UI
             actions.Controls.Add(reports);
             actions.Controls.Add(refresh);
 
+            Panel sessionHost = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 24,
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 0, 14, 6)
+            };
+
+            Label sessionLabel = Theme.Label(
+                "Oturum: " + (AuthSession.KullaniciAdi ?? "Bilinmiyor")
+                + "  •  Rol: " + AuthSession.RolGorunenAd,
+                8.75f,
+                Color.FromArgb(215, 240, 246),
+                FontStyle.Bold);
+            sessionLabel.Dock = DockStyle.Fill;
+            sessionLabel.TextAlign = ContentAlignment.MiddleRight;
+
+            sessionHost.Controls.Add(sessionLabel);
+
             header.Controls.Add(logo);
             header.Controls.Add(title);
             header.Controls.Add(subtitle);
             header.Controls.Add(actions);
+            header.Controls.Add(sessionHost);
 
             return header;
         }
@@ -338,7 +358,7 @@ namespace DisKlinigi.WinForms.UI
             _connectionLabel.Location = new Point(24, 8);
 
             Label right = Theme.Label(
-                "24 CRUD + 11 rapor prosedürü  •  10 trigger  •  6 index  •  9 view  •  v1.0",
+                "33 CRUD/giriş + 11 rapor prosedürü  •  10 trigger  •  6 index  •  9 view  •  v1.0",
                 8.5f,
                 Theme.Muted);
             right.Dock = DockStyle.Right;

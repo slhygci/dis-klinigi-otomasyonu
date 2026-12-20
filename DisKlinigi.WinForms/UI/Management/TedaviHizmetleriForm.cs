@@ -38,6 +38,11 @@ namespace DisKlinigi.WinForms.UI.Management
             }
         }
 
+        protected override string[] MoneyColumns
+        {
+            get { return new[] { "BirimFiyat" }; }
+        }
+
         protected override FieldSpec[] CreateFields()
         {
             FieldSpec sure = FieldSpec.Integer("TahminiSureDk", "Tahmini Süre (dk)", true);

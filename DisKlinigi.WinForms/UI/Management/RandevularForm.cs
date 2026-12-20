@@ -72,7 +72,9 @@ namespace DisKlinigi.WinForms.UI.Management
                 FieldSpec.Lookup(
                     "HizmetID", "Hizmet",
                     "sp_TedaviHizmetleri_Select", "HizmetAdi", "HizmetID", false),
-                FieldSpec.Text("DoktorAdSoyad", "Doktor", true, 80),
+                FieldSpec.Lookup(
+                    "DoktorID", "Doktor",
+                    "sp_Doktorlar_Select", "AdSoyad", "DoktorID"),
                 FieldSpec.DateTime("RandevuTarihi", "Randevu Tarihi", true),
                 sure,
                 FieldSpec.Choice(

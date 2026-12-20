@@ -42,6 +42,11 @@ namespace DisKlinigi.WinForms.UI.Management
             get { return new[] { "HastaAdSoyad", "HizmetAdi", "DoktorAdSoyad", "OdemeDurumu" }; }
         }
 
+        protected override string[] MoneyColumns
+        {
+            get { return new[] { "BirimFiyat", "IndirimOrani", "ToplamTutar", "OdenenTutar", "KalanTutar" }; }
+        }
+
         protected override string DeleteConfirmNote
         {
             get
@@ -76,7 +81,9 @@ namespace DisKlinigi.WinForms.UI.Management
                 FieldSpec.Lookup(
                     "HizmetID", "Tedavi Hizmeti",
                     "sp_TedaviHizmetleri_Select", "HizmetAdi", "HizmetID"),
-                FieldSpec.Text("DoktorAdSoyad", "Doktor", true, 80),
+                FieldSpec.Lookup(
+                    "DoktorID", "Doktor",
+                    "sp_Doktorlar_Select", "AdSoyad", "DoktorID"),
                 FieldSpec.DateTime("TedaviTarihi", "Tedavi Tarihi", true),
                 adet,
                 FieldSpec.Decimal("BirimFiyat", "Birim Fiyat (boş = hizmet fiyatı)"),

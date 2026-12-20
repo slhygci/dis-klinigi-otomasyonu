@@ -49,6 +49,8 @@
     <Compile Include="Data\Db.cs" />
     <Compile Include="UI\Theme.cs" />
     <Compile Include="UI\IconFactory.cs" />
+    <Compile Include="UI\AuthSession.cs" />
+    <Compile Include="UI\LoginForm.cs" />
     <Compile Include="UI\MainForm.cs" />
     <Compile Include="UI\ReportsForm.cs" />
     <Compile Include="UI\Controls\EditorField.cs" />
