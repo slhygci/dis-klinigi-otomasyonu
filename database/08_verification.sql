@@ -196,15 +196,16 @@ BEGIN TRY
          @HizmetID = @CakismaHizmet,
          @DoktorAdSoyad = N'Dr. Çakışma',
          @RandevuTarihi = '2030-02-01 10:00:00',
-         @SureDk = 30,
+         @SureDk = 60,
          @Durum = 'Planlandi',
          @YeniRandevuID = @CakismaRandevu OUTPUT;
 
+    
     EXEC dbo.sp_Randevular_Insert
          @HastaID = @CakismaHasta,
          @HizmetID = @CakismaHizmet,
          @DoktorAdSoyad = N'Dr. Çakışma',
-         @RandevuTarihi = '2030-02-01 10:15:00',
+         @RandevuTarihi = '2030-02-01 10:30:00',
          @SureDk = 30,
          @Durum = 'Planlandi';
 
@@ -212,8 +213,81 @@ BEGIN TRY
     ROLLBACK TRANSACTION;
 END TRY
 BEGIN CATCH
-    PRINT N'[OK] Beklenen çakışma hatası alındı: ' + ERROR_MESSAGE();
+    IF ERROR_NUMBER() = 50021 OR ERROR_NUMBER() = 50022
+        PRINT N'[OK] Beklenen çakışma hatası alındı: ' + ERROR_MESSAGE();
+    ELSE
+        PRINT N'[HATA] Beklenmeyen hata: ' + ERROR_MESSAGE();
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+END CATCH;
+
+PRINT N'';
+PRINT N'============================================================';
+PRINT N' 4b) RANDEVU SAAT IZGARASI TESTI (sp_Randevular_UygunSaatler)';
+PRINT N'============================================================';
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    DECLARE @SlotSayisi INT, @PazarSayisi INT, @DoluSayisi INT;
+    DECLARE @IzgaraHasta INT, @IzgaraHizmet INT;
+    DECLARE @SlotTable TABLE (Saat CHAR(5), Dolu BIT);
+
+    SELECT @IzgaraHizmet = MIN(HizmetID) FROM dbo.TedaviHizmetleri;
+
+    EXEC dbo.sp_Hastalar_Insert
+         @TCKimlikNo = '99999999994',
+         @Ad = N'Izgara', @Soyad = N'Testi',
+         @YeniHastaID = @IzgaraHasta OUTPUT;
+
+    
+    INSERT INTO @SlotTable (Saat, Dolu)
+    EXEC dbo.sp_Randevular_UygunSaatler @Tarih = '2030-02-04', @DoktorID = 1, @SureDk = 30;
+
+    SELECT @SlotSayisi = COUNT(*),
+           @DoluSayisi = SUM(CASE WHEN Dolu = 1 THEN 1 ELSE 0 END)
+    FROM @SlotTable;
+
+    DELETE FROM @SlotTable;
+    EXEC dbo.sp_Randevular_UygunSaatler @Tarih = '2030-02-03', @DoktorID = 1, @SureDk = 30;
+    SELECT @PazarSayisi = COUNT(*) FROM @SlotTable;
+
+    IF @SlotSayisi = 15 AND @PazarSayisi = 0
+        PRINT N'[OK] Saat ızgarası 15 dilim döndürdü; Pazar günü kapalı (0 satır).';
+    ELSE
+        PRINT N'[HATA] Saat ızgarası beklenen dilim sayısını döndürmedi.';
+
+    
+    BEGIN TRY
+        EXEC dbo.sp_Randevular_Insert
+             @HastaID = @IzgaraHasta,
+             @HizmetID = @IzgaraHizmet,
+             @DoktorAdSoyad = N'Dr. Izgara Test',
+             @RandevuTarihi = '2030-02-05 10:15:00',
+             @SureDk = 30;
+        PRINT N'[HATA] Izgara dışı saat kabul edildi!';
+    END TRY
+    BEGIN CATCH
+        PRINT N'[OK] Izgara dışı saat reddedildi: ' + ERROR_MESSAGE();
+    END CATCH;
+
+    BEGIN TRY
+        EXEC dbo.sp_Randevular_Insert
+             @HastaID = @IzgaraHasta,
+             @HizmetID = @IzgaraHizmet,
+             @DoktorAdSoyad = N'Dr. Izgara Test',
+             @RandevuTarihi = '2030-02-05 11:30:00',
+             @SureDk = 60;
+        PRINT N'[HATA] Öğle arasına taşan randevu kabul edildi!';
+    END TRY
+    BEGIN CATCH
+        PRINT N'[OK] Öğle arasına taşan süre reddedildi: ' + ERROR_MESSAGE();
+    END CATCH;
+
+    ROLLBACK TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    PRINT N'[HATA] Izgara testi: ' + ERROR_MESSAGE();
 END CATCH;
 
 PRINT N'';

@@ -47,6 +47,11 @@ namespace DisKlinigi.WinForms.UI.Management
             get { return new string[0]; }
         }
 
+        protected virtual string[] HiddenColumns
+        {
+            get { return new string[0]; }
+        }
+
         protected virtual string DeleteConfirmNote
         {
             get { return "Bağlı kaydı olan satırlar veritabanı kuralları gereği silinemez."; }
@@ -59,6 +64,43 @@ namespace DisKlinigi.WinForms.UI.Management
 
         protected virtual Control[] CreateToolbarExtras()
         {
+            return null;
+        }
+
+        protected virtual Control CreateEditorExtra()
+        {
+            return null;
+        }
+
+        protected virtual string EditorExtraAfterField
+        {
+            get { return null; }
+        }
+
+        protected virtual void OnEditorsSynced()
+        {
+        }
+
+        protected virtual Control ValidateExtra(out string error)
+        {
+            error = null;
+            return null;
+        }
+
+        protected virtual void AdjustParameters(List<SqlParameter> parameters, bool isUpdate)
+        {
+        }
+
+        protected EditorField FindEditor(string name)
+        {
+            foreach (EditorField field in _editors)
+            {
+                if (field.Spec.Name == name)
+                {
+                    return field;
+                }
+            }
+
             return null;
         }
 
@@ -409,9 +451,25 @@ namespace DisKlinigi.WinForms.UI.Management
                 Padding = new Padding(0, 4, 0, 4)
             };
 
+            Control editorExtra = CreateEditorExtra();
+            bool extraAdded = false;
+
             foreach (EditorField field in _editors)
             {
                 _editorFlow.Controls.Add(field.Row);
+
+                if (!extraAdded
+                    && editorExtra != null
+                    && field.Spec.Name == EditorExtraAfterField)
+                {
+                    _editorFlow.Controls.Add(editorExtra);
+                    extraAdded = true;
+                }
+            }
+
+            if (editorExtra != null && !extraAdded)
+            {
+                _editorFlow.Controls.Add(editorExtra);
             }
 
             TableLayoutPanel buttons = new TableLayoutPanel
@@ -487,6 +545,7 @@ namespace DisKlinigi.WinForms.UI.Management
                 string search = _searchBox == null ? null : _searchBox.Text.Trim();
                 _table = Db.Query(ProcedurePrefix + "_Select", BuildSelectParameters(search));
                 _grid.DataSource = _table.DefaultView;
+                ApplyHiddenColumns();
 
                 ApplyClientFilter(search);
 
@@ -504,6 +563,24 @@ namespace DisKlinigi.WinForms.UI.Management
                 _suspendSelection = false;
                 UpdateCount();
                 SyncFromSelection();
+            }
+        }
+
+        private void ApplyHiddenColumns()
+        {
+            string[] hiddenColumns = HiddenColumns;
+
+            if (hiddenColumns == null || hiddenColumns.Length == 0)
+            {
+                return;
+            }
+
+            foreach (DataGridViewColumn column in _grid.Columns)
+            {
+                if (Array.IndexOf(hiddenColumns, column.Name) >= 0)
+                {
+                    column.Visible = false;
+                }
             }
         }
 
@@ -554,6 +631,7 @@ namespace DisKlinigi.WinForms.UI.Management
             {
                 _currentKey = null;
                 ClearEditors();
+                OnEditorsSynced();
                 return;
             }
 
@@ -563,6 +641,8 @@ namespace DisKlinigi.WinForms.UI.Management
             {
                 field.SetFromRow(row);
             }
+
+            OnEditorsSynced();
         }
 
         private void UpdateCount()
@@ -593,6 +673,7 @@ namespace DisKlinigi.WinForms.UI.Management
             _suspendSelection = false;
 
             ClearEditors();
+            OnEditorsSynced();
             SetStatus("Yeni kayıt modu: alanları doldurup Ekle'ye basın.", Theme.Primary);
         }
 
@@ -600,16 +681,12 @@ namespace DisKlinigi.WinForms.UI.Management
         {
             string error;
             EditorField firstInvalid;
+            Control firstInvalidControl;
 
-            if (!ValidateAll(out error, out firstInvalid))
+            if (!ValidateAll(out error, out firstInvalid, out firstInvalidControl))
             {
                 Warn(error);
-
-                if (firstInvalid != null)
-                {
-                    firstInvalid.Input.Focus();
-                }
-
+                FocusInvalid(firstInvalid, firstInvalidControl);
                 return;
             }
 
@@ -624,6 +701,8 @@ namespace DisKlinigi.WinForms.UI.Management
                         parameters.Add(field.CreateParameter());
                     }
                 }
+
+                AdjustParameters(parameters, false);
 
                 SqlParameter output = Db.OutputInt(InsertOutputName);
                 parameters.Add(output);
@@ -653,16 +732,12 @@ namespace DisKlinigi.WinForms.UI.Management
 
             string error;
             EditorField firstInvalid;
+            Control firstInvalidControl;
 
-            if (!ValidateAll(out error, out firstInvalid))
+            if (!ValidateAll(out error, out firstInvalid, out firstInvalidControl))
             {
                 Warn(error);
-
-                if (firstInvalid != null)
-                {
-                    firstInvalid.Input.Focus();
-                }
-
+                FocusInvalid(firstInvalid, firstInvalidControl);
                 return;
             }
 
@@ -682,6 +757,8 @@ namespace DisKlinigi.WinForms.UI.Management
                         parameters.Add(field.CreateParameter());
                     }
                 }
+
+                AdjustParameters(parameters, true);
 
                 Db.Execute(ProcedurePrefix + "_Update", parameters.ToArray());
 
@@ -735,10 +812,14 @@ namespace DisKlinigi.WinForms.UI.Management
             }
         }
 
-        private bool ValidateAll(out string error, out EditorField firstInvalid)
+        private bool ValidateAll(
+            out string error,
+            out EditorField firstInvalid,
+            out Control firstInvalidControl)
         {
             error = null;
             firstInvalid = null;
+            firstInvalidControl = null;
 
             foreach (EditorField field in _editors)
             {
@@ -757,7 +838,27 @@ namespace DisKlinigi.WinForms.UI.Management
                 }
             }
 
+            Control extraInvalid = ValidateExtra(out error);
+
+            if (error != null)
+            {
+                firstInvalidControl = extraInvalid;
+                return false;
+            }
+
             return true;
+        }
+
+        private static void FocusInvalid(EditorField firstInvalid, Control firstInvalidControl)
+        {
+            if (firstInvalid != null)
+            {
+                firstInvalid.Input.Focus();
+            }
+            else if (firstInvalidControl != null)
+            {
+                firstInvalidControl.Focus();
+            }
         }
 
 

@@ -245,6 +245,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    
     UPDATE r
     SET SilindiMi        = 1,
         Durum            = 'Iptal',

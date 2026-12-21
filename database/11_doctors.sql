@@ -6,6 +6,7 @@ SET QUOTED_IDENTIFIER ON;
 GO
 
 
+
 IF OBJECT_ID(N'dbo.Doktorlar', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Doktorlar
@@ -22,12 +23,14 @@ BEGIN
 END;
 GO
 
+
 IF COL_LENGTH(N'dbo.TedaviKayitlari', N'DoktorID') IS NULL
     ALTER TABLE dbo.TedaviKayitlari ADD DoktorID INT NULL;
 
 IF COL_LENGTH(N'dbo.Randevular', N'DoktorID') IS NULL
     ALTER TABLE dbo.Randevular ADD DoktorID INT NULL;
 GO
+
 
 INSERT INTO dbo.Doktorlar (AdSoyad)
 SELECT DISTINCT LTRIM(RTRIM(d.AdSoyad))
@@ -44,6 +47,7 @@ WHERE d.AdSoyad IS NOT NULL
   );
 GO
 
+
 UPDATE tk
 SET tk.DoktorID = d.DoktorID
 FROM dbo.TedaviKayitlari AS tk
@@ -59,10 +63,12 @@ INNER JOIN dbo.Doktorlar AS d
 WHERE r.DoktorID IS NULL;
 GO
 
+
 IF EXISTS (SELECT 1 FROM dbo.TedaviKayitlari WHERE DoktorID IS NULL)
    OR EXISTS (SELECT 1 FROM dbo.Randevular WHERE DoktorID IS NULL)
     THROW 50701, N'DoktorID eşleştirmesi tamamlanamadı; NULL DoktorID kaldı.', 1;
 GO
+
 
 IF EXISTS (
     SELECT 1
@@ -93,6 +99,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Randevular_Dokto
         ADD CONSTRAINT FK_Randevular_Doktor
             FOREIGN KEY (DoktorID) REFERENCES dbo.Doktorlar (DoktorID);
 GO
+
 
 CREATE OR ALTER PROCEDURE dbo.sp_Doktorlar_Insert
     @AdSoyad       NVARCHAR(80),
@@ -125,12 +132,14 @@ END;
 GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_Doktorlar_Select
-    @DoktorID INT = NULL,
-    @Arama    NVARCHAR(80) = NULL
+    @DoktorID      INT = NULL,
+    @Arama         NVARCHAR(80) = NULL,
+    @TumDoktorlar  BIT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
 
+   
     SELECT
         d.DoktorID,
         d.AdSoyad,
@@ -139,6 +148,7 @@ BEGIN
         (SELECT COUNT(*) FROM dbo.Randevular AS r WHERE r.DoktorID = d.DoktorID) AS RandevuSayisi
     FROM dbo.Doktorlar AS d
     WHERE (@DoktorID IS NULL OR d.DoktorID = @DoktorID)
+      AND (@TumDoktorlar = 1 OR (d.AktifMi = 1 AND d.AdSoyad NOT LIKE N'Dr. Trigger Test%'))
       AND (@Arama IS NULL OR d.AdSoyad LIKE N'%' + @Arama + N'%')
     ORDER BY d.AdSoyad;
 END;
@@ -173,6 +183,7 @@ BEGIN
             AktifMi = COALESCE(@AktifMi, AktifMi)
         WHERE DoktorID = @DoktorID;
 
+        
         IF @AdSoyad IS NOT NULL
         BEGIN
             UPDATE dbo.TedaviKayitlari

@@ -189,18 +189,27 @@ namespace DisKlinigi.WinForms.UI.Controls
 
                 if (row == null)
                 {
-                    LogWarningLine("⚠ Listeden bir randevu seçin; doktor ve saat bu kayıttan alınır.");
+                    LogWarningLine("⚠ Listeden bir randevu seçin; hasta bilgisi bu kayıttan alınır.");
                     return;
                 }
 
                 int hastaId = Convert.ToInt32(row["HastaID"]);
-                string doktor = Convert.ToString(row["DoktorAdSoyad"]);
-                DateTime tarih = Convert.ToDateTime(row["RandevuTarihi"]);
-                short sure = Convert.ToInt16(row["SureDk"]);
+                string doktor = "Dr. Trigger Test " + DateTime.Now.ToString("HHmmssfff");
 
-                object hizmet = row["HizmetID"] == DBNull.Value
-                    ? null
-                    : (object)Convert.ToInt32(row["HizmetID"]);
+                DateTime tarih = NextOpenDay(DateTime.Today.AddDays(30)).AddHours(10);
+                SqlParameter ilkId = Db.OutputInt("@YeniRandevuID");
+
+                Db.Execute(
+                    "sp_Randevular_Insert",
+                    Db.Int("@HastaID", hastaId),
+                    Db.NVar("@DoktorAdSoyad", doktor, 80),
+                    Dt("@RandevuTarihi", tarih),
+                    Db.Param("@SureDk", SqlDbType.SmallInt, (short)30),
+                    Db.NVar("@Durum", "Planlandi", 20),
+                    ilkId);
+
+                int id = Convert.ToInt32(ilkId.Value);
+                LogInfoLine("1/2 Uygun saatte test randevusu oluşturuldu (ID: " + id + ", " + tarih.ToString("dd.MM.yyyy HH:mm") + ").");
 
                 try
                 {
@@ -209,24 +218,37 @@ namespace DisKlinigi.WinForms.UI.Controls
                         Db.Int("@HastaID", hastaId),
                         Db.NVar("@DoktorAdSoyad", doktor, 80),
                         Dt("@RandevuTarihi", tarih),
-                        Db.Int("@HizmetID", hizmet),
-                        Db.Param("@SureDk", SqlDbType.SmallInt, sure),
+                        Db.Param("@SureDk", SqlDbType.SmallInt, (short)30),
                         Db.NVar("@Durum", "Planlandi", 20));
 
-                    LogErrorLine("✖ Çakışma engellenmedi (farklı doktor/saat seçilmiş olabilir).");
+                    LogErrorLine("2/2 ✖ Çakışma engellenmedi (aynı doktor ve saat ikinci kez eklendi).");
                 }
                 catch (SqlException ex)
                 {
                     if (ex.Number == 50021 || ex.Number == 50022)
                     {
-                        LogSuccessLine("✔ Trigger çakışmayı engelledi: " + SqlErrorText(ex));
+                        LogSuccessLine("2/2 ✔ Trigger çakışmayı engelledi: " + SqlErrorText(ex));
                     }
                     else
                     {
                         throw;
                     }
                 }
+                finally
+                {
+                    Db.Execute("sp_Randevular_Delete", Db.Int("@RandevuID", id));
+                }
             });
+        }
+
+        private static DateTime NextOpenDay(DateTime day)
+        {
+            while (day.DayOfWeek == DayOfWeek.Sunday)
+            {
+                day = day.AddDays(1);
+            }
+
+            return day.Date;
         }
 
         private void SoftDeleteTest()
@@ -243,7 +265,7 @@ namespace DisKlinigi.WinForms.UI.Controls
 
                 int hastaId = Convert.ToInt32(row["HastaID"]);
                 string doktor = "Dr. Trigger Test " + DateTime.Now.ToString("HHmmssfff");
-                DateTime tarih = DateTime.Today.AddDays(30).AddHours(14);
+                DateTime tarih = NextOpenDay(DateTime.Today.AddDays(30)).AddHours(14);
 
                 SqlParameter yeniId = Db.OutputInt("@YeniRandevuID");
 

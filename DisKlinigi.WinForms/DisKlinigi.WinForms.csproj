@@ -54,6 +54,7 @@
     <Compile Include="UI\MainForm.cs" />
     <Compile Include="UI\ReportsForm.cs" />
     <Compile Include="UI\Controls\EditorField.cs" />
+    <Compile Include="UI\Controls\SlotPicker.cs" />
     <Compile Include="UI\Controls\ModuleCard.cs" />
     <Compile Include="UI\Controls\TriggerTestPanel.cs" />
     <Compile Include="UI\Controls\TriggerPanels.cs" />

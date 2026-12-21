@@ -6,6 +6,7 @@ SET QUOTED_IDENTIFIER ON;
 GO
 
 
+
 IF OBJECT_ID(N'dbo.Kullanicilar', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Kullanicilar
@@ -192,6 +193,7 @@ BEGIN
 END;
 GO
 
+
 IF EXISTS (SELECT 1 FROM dbo.Kullanicilar WHERE KullaniciAdi = N'admin')
     UPDATE dbo.Kullanicilar
        SET SifreHash = HASHBYTES('SHA2_256', N'admin123'),
@@ -201,6 +203,7 @@ IF EXISTS (SELECT 1 FROM dbo.Kullanicilar WHERE KullaniciAdi = N'admin')
 ELSE
     INSERT INTO dbo.Kullanicilar (KullaniciAdi, SifreHash, Rol)
     VALUES (N'admin', HASHBYTES('SHA2_256', N'admin123'), 'Yonetici');
+
 
 DELETE FROM dbo.Kullanicilar WHERE KullaniciAdi IN (N'doktor', N'resepsiyon');
 

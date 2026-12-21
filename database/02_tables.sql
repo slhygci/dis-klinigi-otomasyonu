@@ -179,6 +179,7 @@ CREATE TABLE dbo.Randevular
 );
 GO
 
+
 CREATE TABLE dbo.DenetimKayitlari
 (
     DenetimID    BIGINT IDENTITY(1,1) NOT NULL,

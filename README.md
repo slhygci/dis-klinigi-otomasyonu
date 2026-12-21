@@ -70,9 +70,10 @@ ve rapor ekranı çalışır durumdadır; doktor bilgisi serbest metinden `Dokto
 | U8 | Derleme, çalıştırma, ekran görüntüleri ve README | `README.md`, `docs/ekranlar/*` | ✅ YAPILDI |
 | U9 | Giriş ekranı, oturum bilgisi ve resepsiyon rolünde silme kısıtı | `UI/LoginForm.cs`, `UI/AuthSession.cs`, `Program.cs`, `UI/MainForm.cs`, `UI/Management/ManagementForm.cs` | ✅ YAPILDI |
 | U10 | Tedavi/Randevu formlarında doktor açılır listesi (`sp_Doktorlar_Select`) | `UI/Management/TedaviKayitlariForm.cs`, `UI/Management/RandevularForm.cs` | ✅ YAPILDI |
+| U11 | 30 dk'lık randevu saat ızgarası (dolu/boş, Pazar kapalı), 50 hasta + 35 randevulu hasta, ad-soyad lookup | `database/04_stored_procedures.sql`, `database/07_seed_data.sql`, `UI/Controls/SlotPicker.cs`, `UI/Management/RandevularForm.cs`, `UI/Controls/EditorField.cs` | ✅ YAPILDI |
 
 > Arayüz ilerlemesi de bu tablodan canlı olarak takip edilir. Tüm maddeler tamamlandı:
-> **10 / 10** arayüz aşaması ve **13 / 13** veritabanı aşaması **✅ YAPILDI**.
+> **11 / 11** arayüz aşaması ve **13 / 13** veritabanı aşaması **✅ YAPILDI**.
 
 ---
 
@@ -531,7 +532,7 @@ UNION ALL SELECT 'Kullanicilar', COUNT(*) FROM dbo.Kullanicilar;
 
 ## 🧩 Nesne Envanteri
 
-### Stored Procedure'ler (24 çekirdek CRUD + 4 kullanıcı + 4 doktor + 1 giriş = 33)
+### Stored Procedure'ler (24 çekirdek CRUD + 4 kullanıcı + 4 doktor + 1 giriş + 1 saat ızgarası = 34)
 
 | Tablo | Insert | Select | Update | Delete |
 |---|---|---|---|---|
@@ -551,6 +552,17 @@ başarıda `KullaniciID`, `KullaniciAdi`, `Rol` döndürür, başarısızlıkta 
 > parametresini kabul eder. Eski çağrıların bozulmaması için mevcut `@DoktorAdSoyad` parametresi
 > korunmuştur; yalnızca ad gönderilirse prosedür `Doktorlar` tablosunda eşleştirir, yoksa oluşturur
 > ve her iki kolonu senkron yazar. `Select` prosedürleri hem `DoktorID` hem `DoktorAdSoyad` döndürür.
+>
+> **Randevu saat ızgarası:** `sp_Randevular_UygunSaatler @Tarih DATE, @DoktorID INT = NULL,
+> @SureDk SMALLINT = 30, @RandevuID INT = NULL` 15 dilim (`08:30`–`11:30`, `13:00`–`16:30`,
+> 30 dk arayla) ve her biri için `Dolu` bilgisini döndürür. Pazar günleri 0 satır döner (klinik
+> kapalı). Bir dilim; süre öğle arasına (12:00–13:00) veya kapanışa (17:00) taşıyorsa ya da aynı
+> doktorun aktif randevusuyla (`SilindiMi = 0`, `Durum NOT IN ('Iptal','Gelmedi')`) çakışıyorsa
+> doludur. `@RandevuID` güncellemede kaydın kendisini hariç tutar.
+> `sp_Randevular_Insert/_Update` grid dışı saati (50512), Pazar gününü (50511), süre sığmıyorsa
+> (50513) ve süre ≤ 0 ise (50514) reddeder; doktor çakışmasını trigger (`50021`/`50022`) engeller.
+> `sp_Hastalar_Select` artık `HastaEtiket` (TC'li etiket) döndürmez; hasta seçim listeleri
+> yalnızca `HastaAdSoyad` gösterir.
 
 Tüm prosedürler `TRY...CATCH` ve `THROW` ile hata yönetimi yapar; anlamlı Türkçe hata
 mesajları döndürür. Insert prosedürleri yeni kaydın PK değerini `OUTPUT` parametresiyle verir.
@@ -643,6 +655,11 @@ EXEC dbo.sp_TedaviKayitlari_Insert
 ### Randevu oluşturma ve soft delete
 
 ```sql
+EXEC dbo.sp_Randevular_UygunSaatler
+     @Tarih    = '2027-01-15',
+     @DoktorID = 4,
+     @SureDk   = 30;
+
 DECLARE @RandevuID INT;
 
 EXEC dbo.sp_Randevular_Insert
@@ -744,14 +761,29 @@ Her modül kendi formunda açılır ve **ayrı butonlarla** dört CRUD işlemini
 | **Tedavi Hizmetleri** | `TedaviHizmetleri` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Kategori + tedarikçi açılır listeleri |
 | **Malzeme Tedarikçileri** | `MalzemeTedarikcileri` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Vergi / sözleşme alanları |
 | **Tedavi Kayıtları** | `TedaviKayitlari` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Doktor açılır listesi (`sp_Doktorlar_Select`), trigger test merkezi (3 test) |
-| **Randevular** | `Randevular` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Doktor açılır listesi, trigger test merkezi + "Silinenleri göster" |
+| **Randevular** | `Randevular` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | 30 dk'lık dolu/boş saat ızgarası, doktor açılır listesi, trigger test merkezi + "Silinenleri göster" |
 | **Tedavi Kategorileri** | `TedaviKategorileri` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Hizmet sayısı / gelir özeti kolonları |
 
 > **Doktor alanı:** Tedavi Kayıtları ve Randevular formlarında eski serbest metin kutusu yerine
 > `Doktorlar` tablosundan beslenen bir **ComboBox** kullanılır. Seçilen `DoktorID` Insert/Update
 > prosedürlerine gönderilir; eski kayıtlar `DoktorID` üzerinden eşleşerek açılır listede seçili gelir
-> ve grid'de tarihsel `DoktorAdSoyad` görünmeye devam eder. `Resepsiyon` rolünde **Sil** butonu tüm
-> yönetim formlarında pasif (gri) görünür.
+> ve grid'de tarihsel `DoktorAdSoyad` görünmeye devam eder. `sp_Doktorlar_Select` varsayılan olarak
+> yalnızca **aktif** doktorları döndürür; trigger testlerinin oluşturduğu `Dr. Trigger Test ...`
+> kayıtları açılır listelerde görünmez (tümü için `@TumDoktorlar = 1`). `Resepsiyon` rolünde **Sil**
+> butonu tüm yönetim formlarında pasif (gri) görünür.
+>
+> **Hasta seçimi ve arama:** Hasta alanları (Randevular, Tedavi Kayıtları) yazdıkça filtrelenen bir
+> **Lookup ComboBox**'tır; listede TC kimlik numarası yerine yalnızca **Ad Soyad** görünür. Hastalar
+> listesinde TC kolonu durur; yalnızca `HastaEtiket` ve `HastaAdSoyad` yardımcı kolonları grid'de
+> gösterilmez. Randevular grid'inde `HastaID` kolonu gizlenir; hasta bilgisi yalnızca `HastaAdSoyad`
+> kolonunda ad soyad olarak görünür.
+>
+> **Randevu saati seçimi:** Randevular formunda tarih ve doktor seçildiğinde **Randevu Saati**
+> ızgarası `sp_Randevular_UygunSaatler` ile dolar: 5 sütun × 3 satır, 30 dk'lık dilimler
+> (08:30–11:30, 13:00–16:30; öğle arası 12:00–13:00, kapanış 17:00). Boş dilimler beyaz ve
+> tıklanabilir, **Dolu** dilimler gri ve devre dışıdır (seçilemez). Pazar günleri "klinik kapalıdır"
+> mesajı gösterilir. Süre değişince doluluk yeniden hesaplanır; seçili saat hâlâ boşsa korunur.
+> Seçilen gün + saat kayıt sırasında `DATETIME2` olarak birleştirilir.
 
 Ortak form yapısı:
 
@@ -792,8 +824,8 @@ listede seçili satırı kullanır ve sonucu hem günlüğe hem `DenetimKayitlar
 | `Hastalar` | **Pasife Alma Kuralı Testi** | Seçili hastayı pasife alır; gelecek randevusu varsa trigger engeller | Kural devreye girer veya hasta pasife alınır; ardından yeniden aktifleştirilir |
 | `TedaviKayitlari` | **Ödenen > Toplam Testi** | Toplam tutarı aşan ödeme ile kayıt eklemeyi dener | Trigger hatası (beklenen hata) günlüğe yeşil ✔ olarak yazılır |
 | `TedaviKayitlari` | **Geçerli Ekle → Sil Döngüsü** | Geçerli bir tedavi ekler, sonra siler | INSERT + DELETE denetim kayıtları |
-| `Randevular` | **Çakışan Randevu Testi** | Seçili randevunun doktor + saatiyle ikinci randevu açar | Çakışma trigger'ı hatası yakalanır |
-| `Randevular` | **Soft Delete Testi (INSTEAD OF DELETE)** | Benzersiz doktorla randevu açar ve siler | Kayıt fiziksel silinmez: `SilindiMi = 1`, `Durum = 'Iptal'` doğrulanır |
+| `Randevular` | **Çakışan Randevu Testi** | Seçili satırdaki hastayla, hafta içi bir güne 10:00'da benzersiz doktor adına 30 dk'lık randevu açar; aynı doktor + saati tekrar eklemeyi dener; test kaydını soft delete ile kapatır | Çakışma trigger'ı hatası (`50021`/`50022`) yakalanır |
+| `Randevular` | **Soft Delete Testi (INSTEAD OF DELETE)** | Hafta içi bir güne (14:00) benzersiz doktorla randevu açar ve siler | Kayıt fiziksel silinmez: `SilindiMi = 1`, `Durum = 'Iptal'` doğrulanır |
 
 > Her panelde ayrıca **Denetim Kayıtlarını Yenile** butonu ve son 30 denetim kaydını
 > gösteren tablo bulunur; `DenetimID`, `TabloAdi`, `IslemTipi`, `KayitID` ve `Aciklama`
@@ -856,8 +888,9 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 
 | Bileşen | Görev |
 |---|---|
-| `ManagementForm` | 6 formun ortak CRUD motoru: arama, grid, seçim, doğrulama, hata yönetimi |
-| `FieldSpec` / `EditorField` | Alan tanımı + uygun editör (metin, sayı, tarih, onay kutusu, açılır liste, `Lookup` ComboBox) |
+| `ManagementForm` | 6 formun ortak CRUD motoru: arama, grid, seçim, doğrulama, hata yönetimi; `HiddenColumns`, `CreateEditorExtra`, `OnEditorsSynced`, `ValidateExtra`, `AdjustParameters` genişleme noktaları |
+| `FieldSpec` / `EditorField` | Alan tanımı + uygun editör (metin, sayı, tarih, onay kutusu, açılır liste, yazdıkça filtreleyen `Lookup` ComboBox) |
+| `SlotPicker` | Randevular formundaki 15 dilimli (3×5) saat ızgarası; dolu dilimler devre dışı, boş dilimler seçilebilir |
 | `TriggerTestPanel` | Trigger test merkezi iskeleti; günlük, aksiyon akışı ve denetim tablosu |
 | `AuthSession` | Oturum açan kullanıcının kimliği, adı, rolü ve `CanDelete` yetki kararı |
 | `LoginForm` | Tema stillerini kullanan giriş ekranı; `sp_Kullanici_Giris` ile doğrulama |
@@ -872,10 +905,11 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 
 `08_verification.sql` aşağıdaki kontrolleri otomatik yapar:
 
-- Tablo satır sayıları ve nesne envanteri (33 CRUD/yardımcı + 11 rapor SP, 10 trigger, 6 index, 9 view)
+- Tablo satır sayıları ve nesne envanteri (34 CRUD/yardımcı + 11 rapor SP, 10 trigger, 6 index, 9 view)
 - `INSERT → UPDATE → DELETE` CRUD döngüsü (transaction içinde, geri alınır)
 - `INSTEAD OF DELETE` soft delete davranışı
-- Doktor randevu çakışma trigger'ının hata üretmesi (eski `@DoktorAdSoyad` çağrısıyla)
+- Doktor randevu çakışma trigger'ının hata üretmesi (10:00'da 60 dk + 10:30'da 30 dk, grid uyumlu saatlerle)
+- Saat ızgarası testi: 15 dilim, Pazar günü 0 satır, ızgara dışı saat (10:15) ve öğle arasına taşan süre (11:30 + 60 dk) reddi
 - Tüm rapor view'larından örnek çıktı
 
 ### Kurulum test sonuçları
@@ -884,11 +918,13 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 |---|---|---|
 | Veritabanı oluşturma | `DisKlinigiDB` mevcut | ✅ Oluşturuldu (SQL Server 2025 Express) |
 | Tablo sayısı | 8 iş tablosu + 1 denetim tablosu | ✅ 9 |
-| Stored procedure | 33 CRUD/yardımcı + 11 rapor/yardımcı | ✅ 44 (33 CRUD/giriş, 9 rapor, 1 audit, 1 dashboard) |
+| Stored procedure | 34 CRUD/yardımcı + 11 rapor/yardımcı | ✅ 45 (34 CRUD/giriş/saat ızgarası, 9 rapor, 1 audit, 1 dashboard) |
 | Trigger | 10 | ✅ 10 (1 `INSTEAD OF DELETE`) |
 | Non-clustered index | 6 | ✅ 6 (3 tablo) |
 | View | 9 | ✅ 9 |
-| Seed verisi | Hasta, hizmet, tedavi, randevu dolu | ✅ 10 hasta / 8 kategori / 5 tedarikçi / 19 hizmet / 18 tedavi / 14 randevu |
+| Seed verisi | Hasta, hizmet, tedavi, randevu dolu | ✅ 50 hasta (10 çekirdek + 40 ek) / 8 kategori / 5 tedarikçi / 19 hizmet / 18 tedavi / 40 randevu (35 farklı hastada) |
+| Randevu saat ızgarası | 30 dk'lık dilimler, dolu/boş, Pazar kapalı | ✅ `sp_Randevular_UygunSaatler` 15 dilim döndürdü; Pazar 0 satır; dolu dilimler grid'de seçilemiyor |
+| Izgara doğrulaması | Grid dışı saat / öğle arasına taşan süre reddi | ✅ 50512 ve 50513 hataları alındı; geçerli çakışma 50021/50022 ile trigger'da engellendi |
 | CRUD testi | Ekle / oku / güncelle / sil başarılı | ✅ Tüm adımlar başarılı |
 | Soft delete testi | `SilindiMi = 1` | ✅ Randevu fiziksel silinmedi |
 | Çakışma testi | Beklenen hata mesajı | ✅ "Doktorun bu saat aralığında başka bir randevusu bulunuyor..." |
@@ -922,6 +958,7 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 | `Kullanicilar` + rol tabanlı yetki | Şifreler SHA2_256 hash ile saklanır; roller CHECK kısıtıyla sınırlandırılır. Resepsiyon rolünde silme butonu pasif yapılır, ayrıca sunucu tarafı prosedürler iş kurallarını doğrular. |
 | `BirimFiyat` snapshot | Geçmiş gelir raporlarının fiyat değişiminden etkilenmemesi için. |
 | Soft delete (`Randevular`) | Randevu geçmişinin ve denetim izinin kaybolmaması için `INSTEAD OF DELETE` kullanıldı. |
+| Randevu saat ızgarası | Randevular 30 dk'lık sabit dilimlerle (08:30–12:00, 13:00–17:00; öğle arası 12:00–13:00; Pazar kapalı) planlanır. Doluluk `sp_Randevular_UygunSaatler` ile hesaplanır; kural hem UI'da (dolu dilim tıklanamaz) hem DB'de (SP 50511–50514 + trigger 50021/50022) uygulanır. Pazar kapalı varsayımı klinik takvimine göre değiştirilebilir. |
 | `DenetimKayitlari` | Trigger tabanlı otomatik audit; iş modelini kirletmeyen teknik tablo. |
 | Persisted computed column | `ToplamTutar` tek kaynaktan hesaplanır, uygulama hatası riski azalır. |
 | `THROW` + `TRY...CATCH` | Hatasız, okunabilir ve çağırana anlamlı mesaj döndüren hata yönetimi. |

@@ -59,6 +59,7 @@ BEGIN
         h.TCKimlikNo,
         h.Ad,
         h.Soyad,
+        h.Ad + N' ' + h.Soyad AS HastaAdSoyad,
         h.DogumTarihi,
         DATEDIFF(YEAR, h.DogumTarihi, CAST(SYSDATETIME() AS DATE)) AS Yas,
         h.Cinsiyet,
@@ -598,6 +599,7 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM dbo.TedaviHizmetleri WHERE HizmetID = @HizmetID)
             THROW 50402, N'Geçerli bir tedavi hizmeti seçilmelidir.', 1;
 
+       
         IF @DoktorID IS NULL AND NULLIF(LTRIM(RTRIM(@DoktorAdSoyad)), N'') IS NOT NULL
         BEGIN
             SET @DoktorAdSoyad = LTRIM(RTRIM(@DoktorAdSoyad));
@@ -847,6 +849,29 @@ BEGIN
         IF @RandevuTarihi IS NULL
             THROW 50507, N'Randevu tarihi zorunludur.', 1;
 
+        IF @SureDk IS NULL
+            SET @SureDk = 30;
+
+        IF @SureDk <= 0
+            THROW 50514, N'Randevu süresi 0''dan büyük olmalıdır.', 1;
+
+        
+        DECLARE @GunDk  INT = DATEDIFF(DAY, 0, CAST(@RandevuTarihi AS DATE));
+        DECLARE @Saniye INT = DATEPART(SECOND, @RandevuTarihi);
+        DECLARE @Dk    INT = DATEDIFF(MINUTE, CAST('00:00' AS time(0)), CAST(@RandevuTarihi AS time(0)));
+
+        IF @GunDk % 7 = 6
+            THROW 50511, N'Pazar günleri klinik kapalıdır. Lütfen hafta içi bir gün seçin.', 1;
+
+        IF @Saniye <> 0
+           OR @Dk % 30 <> 0
+           OR NOT ((@Dk BETWEEN 510 AND 690) OR (@Dk BETWEEN 780 AND 990))
+            THROW 50512, N'Randevu saati 08:30-12:00 veya 13:00-17:00 aralığındaki 30 dakikalık dilimlerden biri olmalıdır.', 1;
+
+        IF (@Dk < 720 AND @Dk + @SureDk > 720)
+           OR @Dk + @SureDk > 1020
+            THROW 50513, N'Seçilen randevu süresi bu saat dilimine sığmıyor (öğle arası 12:00-13:00, kapanış 17:00).', 1;
+
         IF NOT EXISTS (SELECT 1 FROM dbo.Hastalar WHERE HastaID = @HastaID)
             THROW 50501, N'Geçerli bir hasta seçilmelidir.', 1;
 
@@ -937,6 +962,77 @@ BEGIN
 END;
 GO
 
+
+CREATE OR ALTER PROCEDURE dbo.sp_Randevular_UygunSaatler
+    @Tarih     DATE,
+    @DoktorID  INT = NULL,
+    @SureDk    SMALLINT = 30,
+    @RandevuID INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @Tarih IS NULL
+        RETURN;
+
+    
+    IF DATEDIFF(DAY, 0, @Tarih) % 7 = 6
+        RETURN;
+
+    DECLARE @Gun       DATETIME2(0) = CAST(@Tarih AS DATETIME2(0));
+    DECLARE @Sure      SMALLINT     = CASE WHEN @SureDk IS NULL OR @SureDk <= 0 THEN 30 ELSE @SureDk END;
+    DECLARE @Ogle      DATETIME2(0) = DATEADD(HOUR, 12, @Gun);
+    DECLARE @Kapanis    DATETIME2(0) = DATEADD(HOUR, 17, @Gun);
+
+    ;WITH Saatler AS
+    (
+        SELECT 0 AS Sira, '08:30' AS Saat
+        UNION ALL SELECT 1,  '09:00'
+        UNION ALL SELECT 2,  '09:30'
+        UNION ALL SELECT 3,  '10:00'
+        UNION ALL SELECT 4,  '10:30'
+        UNION ALL SELECT 5,  '11:00'
+        UNION ALL SELECT 6,  '11:30'
+        UNION ALL SELECT 7,  '13:00'
+        UNION ALL SELECT 8,  '13:30'
+        UNION ALL SELECT 9,  '14:00'
+        UNION ALL SELECT 10, '14:30'
+        UNION ALL SELECT 11, '15:00'
+        UNION ALL SELECT 12, '15:30'
+        UNION ALL SELECT 13, '16:00'
+        UNION ALL SELECT 14, '16:30'
+    ),
+    Slotlar AS
+    (
+        SELECT
+            s.Sira,
+            s.Saat,
+            DATEADD(MINUTE, DATEDIFF(MINUTE, CAST('00:00' AS time(0)), CAST(s.Saat AS time(0))), @Gun) AS Baslar,
+            CASE WHEN CAST(s.Saat AS time(0)) < CAST('12:00' AS time(0)) THEN @Ogle ELSE @Kapanis END AS AralikBitis
+        FROM Saatler AS s
+    )
+    SELECT
+        x.Saat,
+        CAST(CASE
+                WHEN DATEADD(MINUTE, @Sure, x.Baslar) > x.AralikBitis THEN 1
+                WHEN @DoktorID IS NOT NULL AND EXISTS
+                     (
+                         SELECT 1
+                         FROM dbo.Randevular AS r
+                         WHERE r.DoktorID = @DoktorID
+                           AND r.RandevuID <> ISNULL(@RandevuID, 0)
+                           AND r.SilindiMi = 0
+                           AND r.Durum NOT IN ('Iptal', 'Gelmedi')
+                           AND r.RandevuTarihi < DATEADD(MINUTE, @Sure, x.Baslar)
+                           AND x.Baslar < DATEADD(MINUTE, r.SureDk, r.RandevuTarihi)
+                     ) THEN 1
+                ELSE 0
+             END AS bit) AS Dolu
+    FROM Slotlar AS x
+    ORDER BY x.Sira;
+END;
+GO
+
 CREATE OR ALTER PROCEDURE dbo.sp_Randevular_Update
     @RandevuID     INT,
     @HastaID       INT = NULL,
@@ -954,6 +1050,32 @@ BEGIN
     BEGIN TRY
         IF NOT EXISTS (SELECT 1 FROM dbo.Randevular WHERE RandevuID = @RandevuID AND SilindiMi = 0)
             THROW 50503, N'Güncellenecek aktif randevu bulunamadı.', 1;
+
+        IF @SureDk IS NOT NULL AND @SureDk <= 0
+            THROW 50514, N'Randevu süresi 0''dan büyük olmalıdır.', 1;
+
+        DECLARE @EfTarih DATETIME2(0), @EfSure SMALLINT;
+
+        SELECT @EfTarih = COALESCE(@RandevuTarihi, RandevuTarihi),
+               @EfSure  = COALESCE(@SureDk, SureDk)
+        FROM dbo.Randevular
+        WHERE RandevuID = @RandevuID;
+
+        DECLARE @EfGunDk  INT = DATEDIFF(DAY, 0, CAST(@EfTarih AS DATE));
+        DECLARE @EfSaniye INT = DATEPART(SECOND, @EfTarih);
+        DECLARE @EfDk     INT = DATEDIFF(MINUTE, CAST('00:00' AS time(0)), CAST(@EfTarih AS time(0)));
+
+        IF @EfGunDk % 7 = 6
+            THROW 50511, N'Pazar günleri klinik kapalıdır. Lütfen hafta içi bir gün seçin.', 1;
+
+        IF @EfSaniye <> 0
+           OR @EfDk % 30 <> 0
+           OR NOT ((@EfDk BETWEEN 510 AND 690) OR (@EfDk BETWEEN 780 AND 990))
+            THROW 50512, N'Randevu saati 08:30-12:00 veya 13:00-17:00 aralığındaki 30 dakikalık dilimlerden biri olmalıdır.', 1;
+
+        IF (@EfDk < 720 AND @EfDk + @EfSure > 720)
+           OR @EfDk + @EfSure > 1020
+            THROW 50513, N'Seçilen randevu süresi bu saat dilimine sığmıyor (öğle arası 12:00-13:00, kapanış 17:00).', 1;
 
         IF @HastaID IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM dbo.Hastalar WHERE HastaID = @HastaID)
@@ -1028,7 +1150,7 @@ BEGIN
 END;
 GO
 
-PRINT N'24 CRUD stored procedure başarıyla oluşturuldu.';
+PRINT N'25 CRUD stored procedure başarıyla oluşturuldu.';
 GO
 
 

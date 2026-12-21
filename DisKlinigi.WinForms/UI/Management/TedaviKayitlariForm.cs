@@ -76,7 +76,7 @@ namespace DisKlinigi.WinForms.UI.Management
             {
                 FieldSpec.Key("TedaviID", "Tedavi ID"),
                 FieldSpec.Lookup(
-                    "HastaID", "Hasta",
+                    "HastaID", "Hasta (ad/soyad ile arayın)",
                     "sp_Hastalar_Select", "HastaAdSoyad", "HastaID"),
                 FieldSpec.Lookup(
                     "HizmetID", "Tedavi Hizmeti",

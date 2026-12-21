@@ -32,6 +32,11 @@ namespace DisKlinigi.WinForms.UI.Management
             get { return "@YeniHastaID"; }
         }
 
+        protected override string[] HiddenColumns
+        {
+            get { return new[] { "HastaAdSoyad" }; }
+        }
+
         protected override string DeleteConfirmNote
         {
             get

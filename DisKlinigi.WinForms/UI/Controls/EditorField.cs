@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
@@ -207,6 +208,11 @@ namespace DisKlinigi.WinForms.UI.Controls
         private CheckBox _check;
         private ComboBox _combo;
         private DateTimePicker _date;
+        private readonly List<KeyValuePair<int, string>> _lookupItems = new List<KeyValuePair<int, string>>();
+        private bool _hasLookup;
+        private bool _suppressLookupEvents;
+        private bool _suppressValueEvents;
+        private int? _lastLookupId;
 
         public EditorField(FieldSpec spec)
         {
@@ -214,9 +220,25 @@ namespace DisKlinigi.WinForms.UI.Controls
             Build();
         }
 
+        public event EventHandler ValueChanged;
+
         public FieldSpec Spec
         {
             get { return _spec; }
+        }
+
+        public int? SelectedLookupId
+        {
+            get
+            {
+                if (_spec.Kind != FieldKind.Lookup || _combo == null)
+                {
+                    return null;
+                }
+
+                int id;
+                return _hasLookup && TryResolveLookupId(_combo.Text, out id) ? (int?)id : null;
+            }
         }
 
         public Control Row
@@ -289,6 +311,7 @@ namespace DisKlinigi.WinForms.UI.Controls
                         Checked = _spec.DefaultChecked,
                         BackColor = Color.Transparent
                     };
+                    _check.CheckedChanged += OnInputValueChanged;
                     return _check;
 
                 case FieldKind.Date:
@@ -300,6 +323,7 @@ namespace DisKlinigi.WinForms.UI.Controls
                         Height = _spec.EditorHeight,
                         ShowCheckBox = !_spec.Required
                     };
+                    _date.ValueChanged += OnInputValueChanged;
                     return _date;
 
                 case FieldKind.DateTime:
@@ -311,6 +335,7 @@ namespace DisKlinigi.WinForms.UI.Controls
                         Height = _spec.EditorHeight,
                         ShowCheckBox = !_spec.Required
                     };
+                    _date.ValueChanged += OnInputValueChanged;
                     return _date;
 
                 case FieldKind.Choice:
@@ -327,16 +352,23 @@ namespace DisKlinigi.WinForms.UI.Controls
                         _combo.Items.AddRange(_spec.Items);
                     }
 
+                    _combo.SelectedIndexChanged += OnInputValueChanged;
                     return _combo;
 
                 case FieldKind.Lookup:
                     _combo = new ComboBox
                     {
-                        DropDownStyle = ComboBoxStyle.DropDownList,
+                        DropDownStyle = ComboBoxStyle.DropDown,
                         Font = Theme.Ui(9.5f),
                         Height = _spec.EditorHeight,
-                        FlatStyle = FlatStyle.Flat
+                        FlatStyle = FlatStyle.Flat,
+                        MaxDropDownItems = 12,
+                        AutoCompleteMode = AutoCompleteMode.None
                     };
+                    _combo.TextUpdate += Lookup_TextUpdate;
+                    _combo.TextChanged += Lookup_TextChanged;
+                    _combo.DropDown += Lookup_DropDown;
+                    _combo.Leave += Lookup_Leave;
                     return _combo;
 
                 default:
@@ -358,7 +390,23 @@ namespace DisKlinigi.WinForms.UI.Controls
                         _text.Height = _spec.EditorHeight;
                     }
 
+                    _text.TextChanged += OnInputValueChanged;
                     return _text;
+            }
+        }
+
+        private void OnInputValueChanged(object sender, EventArgs e)
+        {
+            if (_suppressValueEvents)
+            {
+                return;
+            }
+
+            EventHandler handler = ValueChanged;
+
+            if (handler != null)
+            {
+                handler(this, EventArgs.Empty);
             }
         }
 
@@ -370,48 +418,304 @@ namespace DisKlinigi.WinForms.UI.Controls
             }
 
             DataTable table = Db.Query(_spec.LookupProcedure);
-            _combo.DataSource = table;
-            _combo.DisplayMember = _spec.LookupDisplayMember;
-            _combo.ValueMember = _spec.LookupValueMember;
+
+            _lookupItems.Clear();
+            _hasLookup = true;
+
+            foreach (DataRow row in table.Rows)
+            {
+                object idValue = table.Columns.Contains(_spec.LookupValueMember)
+                    ? row[_spec.LookupValueMember]
+                    : null;
+
+                if (idValue == null || idValue == DBNull.Value)
+                {
+                    continue;
+                }
+
+                string display = BuildLookupDisplay(row);
+
+                if (display.Length > 0)
+                {
+                    _lookupItems.Add(new KeyValuePair<int, string>(Convert.ToInt32(idValue), display));
+                }
+            }
+
+            ShowAllLookupItems();
+            _lastLookupId = null;
             _combo.SelectedIndex = -1;
+            _combo.Text = string.Empty;
+        }
+
+        private string BuildLookupDisplay(DataRow row)
+        {
+            if (row.Table.Columns.Contains(_spec.LookupDisplayMember))
+            {
+                string display = Convert.ToString(row[_spec.LookupDisplayMember]);
+
+                if (!string.IsNullOrWhiteSpace(display))
+                {
+                    return display.Trim();
+                }
+            }
+
+            if (row.Table.Columns.Contains("Ad") && row.Table.Columns.Contains("Soyad"))
+            {
+                string ad = Convert.ToString(row["Ad"]);
+                string soyad = Convert.ToString(row["Soyad"]);
+                return (ad + " " + soyad).Trim();
+            }
+
+            return string.Empty;
+        }
+
+        private void ShowAllLookupItems()
+        {
+            if (_combo == null)
+            {
+                return;
+            }
+
+            bool previousSuppress = _suppressLookupEvents;
+            string currentText = _combo.Text;
+
+            _suppressLookupEvents = true;
+            _combo.BeginUpdate();
+            _combo.Items.Clear();
+
+            foreach (KeyValuePair<int, string> item in _lookupItems)
+            {
+                _combo.Items.Add(item.Value);
+            }
+
+            _combo.EndUpdate();
+            _combo.SelectedIndex = -1;
+            _combo.Text = currentText;
+            _combo.SelectionStart = currentText.Length;
+            _suppressLookupEvents = previousSuppress;
+        }
+
+        private void ApplyLookupFilter(string text)
+        {
+            string query = (text ?? string.Empty).Trim();
+            List<string> matches = new List<string>();
+
+            foreach (KeyValuePair<int, string> item in _lookupItems)
+            {
+                if (query.Length == 0
+                    || item.Value.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)
+                {
+                    matches.Add(item.Value);
+                }
+            }
+
+            if (matches.Count == 0 && _combo.DroppedDown)
+            {
+                _combo.DroppedDown = false;
+            }
+
+            bool previousSuppress = _suppressLookupEvents;
+            _suppressLookupEvents = true;
+            _combo.BeginUpdate();
+            _combo.Items.Clear();
+
+            foreach (string match in matches)
+            {
+                _combo.Items.Add(match);
+            }
+
+            _combo.EndUpdate();
+            _combo.Text = text ?? string.Empty;
+            _combo.SelectionStart = _combo.Text.Length;
+            _suppressLookupEvents = previousSuppress;
+
+            if (_combo.Focused && matches.Count > 0 && !_combo.DroppedDown)
+            {
+                _combo.DroppedDown = true;
+            }
+        }
+
+        private void Lookup_TextUpdate(object sender, EventArgs e)
+        {
+            if (_suppressLookupEvents || !_hasLookup)
+            {
+                return;
+            }
+
+            ApplyLookupFilter(_combo.Text);
+            UpdateLookupResolved();
+        }
+
+        private void Lookup_TextChanged(object sender, EventArgs e)
+        {
+            if (_suppressLookupEvents || !_hasLookup)
+            {
+                return;
+            }
+
+            UpdateLookupResolved();
+        }
+
+        private void UpdateLookupResolved()
+        {
+            if (_combo == null || _spec.Kind != FieldKind.Lookup)
+            {
+                return;
+            }
+
+            int id;
+            int? resolved = _hasLookup && TryResolveLookupId(_combo.Text, out id)
+                ? (int?)id
+                : null;
+
+            if (resolved != _lastLookupId)
+            {
+                _lastLookupId = resolved;
+                OnInputValueChanged(_combo, EventArgs.Empty);
+            }
+        }
+
+        private void Lookup_DropDown(object sender, EventArgs e)
+        {
+            if (_suppressLookupEvents || !_hasLookup)
+            {
+                return;
+            }
+
+            int id;
+            bool validSelection = TryResolveLookupId(_combo.Text, out id);
+            bool allShown = _combo.Items.Count == _lookupItems.Count;
+
+            if (!allShown && (validSelection || _combo.Items.Count == 0))
+            {
+                ShowAllLookupItems();
+            }
+        }
+
+        private void Lookup_Leave(object sender, EventArgs e)
+        {
+            if (_suppressLookupEvents || !_hasLookup)
+            {
+                return;
+            }
+
+            string text = _combo.Text.Trim();
+
+            if (text.Length == 0)
+            {
+                return;
+            }
+
+            int id;
+
+            if (TryResolveLookupId(text, out id))
+            {
+                SelectLookupValue(id);
+                return;
+            }
+
+            string singleMatch = null;
+            int matchCount = 0;
+
+            foreach (KeyValuePair<int, string> item in _lookupItems)
+            {
+                if (item.Value.IndexOf(text, StringComparison.CurrentCultureIgnoreCase) >= 0)
+                {
+                    singleMatch = item.Value;
+                    matchCount++;
+
+                    if (matchCount > 1)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (matchCount == 1)
+            {
+                _suppressLookupEvents = true;
+                _combo.Text = singleMatch;
+                _combo.SelectionStart = singleMatch.Length;
+                _suppressLookupEvents = false;
+            }
+
+            UpdateLookupResolved();
+        }
+
+        private bool TryResolveLookupId(string text, out int id)
+        {
+            id = 0;
+            string trimmed = (text ?? string.Empty).Trim();
+
+            if (trimmed.Length == 0)
+            {
+                return false;
+            }
+
+            foreach (KeyValuePair<int, string> item in _lookupItems)
+            {
+                if (string.Equals(item.Value, trimmed, StringComparison.CurrentCultureIgnoreCase))
+                {
+                    id = item.Key;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void Clear()
         {
-            if (_text != null)
-            {
-                _text.Text = _spec.IsKey ? string.Empty : (_spec.DefaultText ?? string.Empty);
-                return;
-            }
+            bool previousValueSuppress = _suppressValueEvents;
+            _suppressValueEvents = true;
 
-            if (_check != null)
+            try
             {
-                _check.Checked = _spec.DefaultChecked;
-                return;
-            }
-
-            if (_combo != null)
-            {
-                if (_spec.Kind == FieldKind.Choice && _spec.Required && _combo.Items.Count > 0)
+                if (_text != null)
                 {
-                    _combo.SelectedIndex = 0;
-                }
-                else
-                {
-                    _combo.SelectedIndex = -1;
+                    _text.Text = _spec.IsKey ? string.Empty : (_spec.DefaultText ?? string.Empty);
+                    return;
                 }
 
-                return;
-            }
-
-            if (_date != null)
-            {
-                _date.Checked = _spec.Required;
-
-                if (_spec.Required)
+                if (_check != null)
                 {
-                    _date.Value = DateTime.Now;
+                    _check.Checked = _spec.DefaultChecked;
+                    return;
                 }
+
+                if (_combo != null)
+                {
+                    if (_spec.Kind == FieldKind.Choice)
+                    {
+                        _combo.SelectedIndex = _spec.Required && _combo.Items.Count > 0 ? 0 : -1;
+                    }
+                    else
+                    {
+                        bool previousSuppress = _suppressLookupEvents;
+                        _suppressLookupEvents = true;
+                        ShowAllLookupItems();
+                        _lastLookupId = null;
+                        _combo.SelectedIndex = -1;
+                        _combo.Text = string.Empty;
+                        _suppressLookupEvents = previousSuppress;
+                    }
+
+                    return;
+                }
+
+                if (_date != null)
+                {
+                    _date.Checked = _spec.Required;
+
+                    if (_spec.Required)
+                    {
+                        _date.Value = DateTime.Now;
+                    }
+                }
+            }
+            finally
+            {
+                _suppressValueEvents = previousValueSuppress;
             }
         }
 
@@ -426,6 +730,21 @@ namespace DisKlinigi.WinForms.UI.Controls
 
             bool isNull = value == null || value == DBNull.Value;
 
+            bool previousValueSuppress = _suppressValueEvents;
+            _suppressValueEvents = true;
+
+            try
+            {
+                SetFromRowCore(value, isNull);
+            }
+            finally
+            {
+                _suppressValueEvents = previousValueSuppress;
+            }
+        }
+
+        private void SetFromRowCore(object value, bool isNull)
+        {
             if (_text != null)
             {
                 if (isNull)
@@ -471,15 +790,15 @@ namespace DisKlinigi.WinForms.UI.Controls
 
             if (_combo != null)
             {
-                _combo.SelectedIndex = -1;
-
-                if (isNull)
-                {
-                    return;
-                }
-
                 if (_spec.Kind == FieldKind.Choice)
                 {
+                    _combo.SelectedIndex = -1;
+
+                    if (isNull)
+                    {
+                        return;
+                    }
+
                     string text = Convert.ToString(value);
                     int index = _combo.FindStringExact(text);
 
@@ -490,25 +809,47 @@ namespace DisKlinigi.WinForms.UI.Controls
                 }
                 else
                 {
-                    SelectLookupValue(Convert.ToInt32(value));
+                    bool previousSuppress = _suppressLookupEvents;
+                    _suppressLookupEvents = true;
+
+                    if (isNull)
+                    {
+                        ShowAllLookupItems();
+                        _lastLookupId = null;
+                        _combo.SelectedIndex = -1;
+                        _combo.Text = string.Empty;
+                    }
+                    else
+                    {
+                        SelectLookupValue(Convert.ToInt32(value));
+                    }
+
+                    _suppressLookupEvents = previousSuppress;
                 }
             }
         }
 
         private void SelectLookupValue(int id)
         {
-            for (int i = 0; i < _combo.Items.Count; i++)
-            {
-                DataRowView view = _combo.Items[i] as DataRowView;
+            bool previousSuppress = _suppressLookupEvents;
+            _suppressLookupEvents = true;
+            ShowAllLookupItems();
 
-                if (view != null
-                    && view[_spec.LookupValueMember] != DBNull.Value
-                    && Convert.ToInt32(view[_spec.LookupValueMember]) == id)
+            for (int i = 0; i < _lookupItems.Count && i < _combo.Items.Count; i++)
+            {
+                if (_lookupItems[i].Key == id)
                 {
                     _combo.SelectedIndex = i;
+                    _lastLookupId = id;
+                    _suppressLookupEvents = previousSuppress;
                     return;
                 }
             }
+
+            _combo.SelectedIndex = -1;
+            _combo.Text = string.Empty;
+            _lastLookupId = null;
+            _suppressLookupEvents = previousSuppress;
         }
 
         public bool IsEmpty()
@@ -520,6 +861,12 @@ namespace DisKlinigi.WinForms.UI.Controls
 
             if (_combo != null)
             {
+                if (_spec.Kind == FieldKind.Lookup)
+                {
+                    int id;
+                    return !TryResolveLookupId(_combo.Text, out id);
+                }
+
                 return _combo.SelectedIndex < 0;
             }
 
@@ -539,6 +886,18 @@ namespace DisKlinigi.WinForms.UI.Controls
             {
                 error = _spec.Label + " alanı zorunludur.";
                 return false;
+            }
+
+            if (_spec.Kind == FieldKind.Lookup && _combo != null)
+            {
+                string typed = _combo.Text.Trim();
+                int id;
+
+                if (typed.Length > 0 && !TryResolveLookupId(typed, out id))
+                {
+                    error = _spec.Label + " için listeden geçerli bir kayıt seçin.";
+                    return false;
+                }
             }
 
             if (_text == null)
@@ -633,18 +992,13 @@ namespace DisKlinigi.WinForms.UI.Controls
 
             if (_combo != null)
             {
-                if (_combo.SelectedIndex < 0)
-                {
-                    return null;
-                }
-
                 if (_spec.Kind == FieldKind.Choice)
                 {
-                    return Convert.ToString(_combo.SelectedItem);
+                    return _combo.SelectedIndex < 0 ? null : Convert.ToString(_combo.SelectedItem);
                 }
 
-                object selected = _combo.SelectedValue;
-                return selected == null ? null : (object)Convert.ToInt32(selected);
+                int id;
+                return TryResolveLookupId(_combo.Text, out id) ? (object)id : null;
             }
 
             string text = _text.Text.Trim();
