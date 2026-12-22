@@ -837,7 +837,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_Randevular_Insert
     @RandevuTarihi DATETIME2(0) = NULL,
     @HizmetID      INT = NULL,
     @SureDk        SMALLINT = 30,
-    @Durum         VARCHAR(20) = 'Planlandi',
+    @Durum         VARCHAR(20) = 'Onaylandi',
     @Notlar        NVARCHAR(300) = NULL,
     @DoktorID      INT = NULL,
     @YeniRandevuID INT = NULL OUTPUT
@@ -1143,6 +1143,91 @@ BEGIN
 
         SELECT @RandevuID AS RandevuID,
                N'Randevu iptal edildi (soft delete: SilindiMi = 1).' AS Mesaj;
+    END TRY
+    BEGIN CATCH
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_Randevular_TedaviKaydiOlustur
+    @RandevuID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        DECLARE
+            @HastaID INT,
+            @HizmetID INT,
+            @DoktorID INT,
+            @TedaviTarihi DATETIME2(0),
+            @Durum VARCHAR(20),
+            @SilindiMi BIT,
+            @Notlar NVARCHAR(300);
+
+        SELECT
+            @HastaID = HastaID,
+            @HizmetID = HizmetID,
+            @DoktorID = DoktorID,
+            @TedaviTarihi = RandevuTarihi,
+            @Durum = Durum,
+            @SilindiMi = SilindiMi,
+            @Notlar = Notlar
+        FROM dbo.Randevular
+        WHERE RandevuID = @RandevuID;
+
+        IF @HastaID IS NULL
+            THROW 50515, N'Tedavi kaydı oluşturulacak randevu bulunamadı.', 1;
+
+        IF @SilindiMi = 1 OR @Durum <> 'Tamamlandi' OR @HizmetID IS NULL
+        BEGIN
+            SELECT CAST(NULL AS INT) AS TedaviID, 0 AS Olusturuldu,
+                   N'Randevu tamamlanmadığı veya hizmet seçilmediği için tedavi kaydı oluşturulmadı.' AS Mesaj;
+            RETURN;
+        END
+
+        IF EXISTS (
+            SELECT 1
+            FROM dbo.TedaviKayitlari
+            WHERE HastaID = @HastaID
+              AND HizmetID = @HizmetID
+              AND DoktorID = @DoktorID
+              AND TedaviTarihi = @TedaviTarihi
+        )
+        BEGIN
+            SELECT CAST(NULL AS INT) AS TedaviID, 0 AS Olusturuldu,
+                   N'Bu randevu için tedavi kaydı zaten mevcut.' AS Mesaj;
+            RETURN;
+        END
+
+        DECLARE @BirimFiyat DECIMAL(10,2);
+
+        SELECT @BirimFiyat = BirimFiyat
+        FROM dbo.TedaviHizmetleri
+        WHERE HizmetID = @HizmetID;
+
+        IF @BirimFiyat IS NULL
+            THROW 50516, N'Randevudaki tedavi hizmeti bulunamadı.', 1;
+
+        DECLARE @DoktorAdSoyad NVARCHAR(80);
+
+        SELECT @DoktorAdSoyad = AdSoyad
+        FROM dbo.Doktorlar
+        WHERE DoktorID = @DoktorID;
+
+        IF @DoktorAdSoyad IS NULL
+            THROW 50517, N'Randevudaki doktor bulunamadı.', 1;
+
+        INSERT INTO dbo.TedaviKayitlari
+            (HastaID, HizmetID, DoktorID, DoktorAdSoyad, TedaviTarihi, Adet, BirimFiyat, IndirimOrani, OdenenTutar, OdemeDurumu, Notlar)
+        VALUES
+            (@HastaID, @HizmetID, @DoktorID, @DoktorAdSoyad, @TedaviTarihi, 1, @BirimFiyat, 0, 0, 'Bekliyor', @Notlar);
+
+        DECLARE @YeniTedaviID INT = CAST(SCOPE_IDENTITY() AS INT);
+
+        SELECT @YeniTedaviID AS TedaviID, 1 AS Olusturuldu,
+               N'Randevu tamamlandığı için tedavi kaydı otomatik oluşturuldu.' AS Mesaj;
     END TRY
     BEGIN CATCH
         THROW;

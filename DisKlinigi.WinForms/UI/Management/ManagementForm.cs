@@ -85,6 +85,10 @@ namespace DisKlinigi.WinForms.UI.Management
         {
         }
 
+        protected virtual void OnAfterSave(int key, bool isUpdate)
+        {
+        }
+
         protected virtual Control ValidateExtra(out string error)
         {
             error = null;
@@ -727,6 +731,7 @@ namespace DisKlinigi.WinForms.UI.Management
 
                 SetStatus("Kayıt eklendi (ID: " + newId + ").", Theme.Success);
                 LoadData(newId > 0 ? (int?)newId : null);
+                OnAfterSave(newId, false);
             }
             catch (Exception ex)
             {
@@ -776,6 +781,7 @@ namespace DisKlinigi.WinForms.UI.Management
 
                 SetStatus("Kayıt güncellendi (ID: " + key + ").", Theme.Success);
                 LoadData(key);
+                OnAfterSave(key, true);
             }
             catch (Exception ex)
             {

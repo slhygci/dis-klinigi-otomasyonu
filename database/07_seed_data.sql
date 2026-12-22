@@ -178,9 +178,9 @@ VALUES
     ('10000000009', N'Flor Uygulaması',            N'Dr. Selin Aksoy',   -5,  9,  0, 20, 'Tamamlandi', N'Koruyucu uygulama'),
     ('10000000010', N'Diş Çekimi',                 N'Dr. Burak Yılmaz',  -3, 16,  0, 30, 'Iptal',      N'Hasta iptal etti'),
     ('10000000001', N'Diş Taşı Temizliği',         N'Dr. Selin Aksoy',    2, 10,  0, 30, 'Onaylandi',  N'Kontrol randevusu'),
-    ('10000000003', N'Şeffaf Plak',                N'Dr. Ceren Demir',    4, 14,  0, 45, 'Planlandi',  N'Plak kontrolü'),
+    ('10000000003', N'Şeffaf Plak',                N'Dr. Ceren Demir',    4, 14,  0, 45, 'Onaylandi',  N'Plak kontrolü'),
     ('10000000006', N'Kompozit Dolgu',             N'Dr. Burak Yılmaz',   7, 11,  0, 45, 'Onaylandi',  N'Dolgu yenileme'),
-    ('10000000005', N'Kanal Tedavisi (Çok Kanal)', N'Dr. Onur Kaya',      9,  9, 30, 90, 'Planlandi',  N'Kanal tedavisi planı');
+    ('10000000005', N'Kanal Tedavisi (Çok Kanal)', N'Dr. Onur Kaya',      9,  9, 30, 90, 'Onaylandi',  N'Kanal tedavisi planı');
 
 ;WITH SeedGun AS
 (
@@ -291,30 +291,30 @@ CREATE TABLE #EkRandevuSeed
 INSERT INTO #EkRandevuSeed (TC, Hizmet, Doktor, GunNo, Saat, Dakika, Durum, Notlar)
 VALUES
     ('10000000011', N'Diş Taşı Temizliği',         N'Dr. Selin Aksoy',  1,  8, 30, 'Onaylandi', N'Rutin kontrol'),
-    ('10000000012', N'Diş Çekimi',                 N'Dr. Burak Yılmaz', 1, 10,  0, 'Planlandi', N'Basit çekim'),
+    ('10000000012', N'Diş Çekimi',                 N'Dr. Burak Yılmaz', 1, 10,  0, 'Onaylandi', N'Basit çekim'),
     ('10000000013', N'Kompozit Dolgu',             N'Dr. Ceren Demir',  1, 13, 30, 'Onaylandi', N'Ön diş dolgusu'),
-    ('10000000014', N'İmplant',                    N'Dr. Onur Kaya',    2,  8, 30, 'Planlandi', N'İmplant planlaması'),
+    ('10000000014', N'İmplant',                    N'Dr. Onur Kaya',    2,  8, 30, 'Onaylandi', N'İmplant planlaması'),
     ('10000000015', N'Diş Beyazlatma',             N'Dr. Selin Aksoy',  2, 13,  0, 'Onaylandi', N'Ofis tipi beyazlatma'),
-    ('10000000016', N'Kanal Tedavisi (Tek Kanal)', N'Dr. Ceren Demir',  2, 15, 30, 'Planlandi', N'Kanal tedavisi 1. seans'),
+    ('10000000016', N'Kanal Tedavisi (Tek Kanal)', N'Dr. Ceren Demir',  2, 15, 30, 'Onaylandi', N'Kanal tedavisi 1. seans'),
     ('10000000017', N'Kanal Tedavisi (Tek Kanal)', N'Dr. Burak Yılmaz', 3,  9,  0, 'Onaylandi', N'Kanal tedavisi 1. seans'),
-    ('10000000018', N'Zirkonyum Kaplama',          N'Dr. Onur Kaya',    3, 13,  0, 'Planlandi', N'Ön diş kaplama'),
+    ('10000000018', N'Zirkonyum Kaplama',          N'Dr. Onur Kaya',    3, 13,  0, 'Onaylandi', N'Ön diş kaplama'),
     ('10000000019', N'Diş Taşı Temizliği',         N'Dr. Selin Aksoy',  4,  9, 30, 'Onaylandi', N'Rutin kontrol'),
-    ('10000000020', N'Gömülü Diş Çekimi',          N'Dr. Burak Yılmaz', 4, 15,  0, 'Planlandi', N'Cerrahi çekim'),
+    ('10000000020', N'Gömülü Diş Çekimi',          N'Dr. Burak Yılmaz', 4, 15,  0, 'Onaylandi', N'Cerrahi çekim'),
     ('10000000021', N'Şeffaf Plak',                N'Dr. Ceren Demir',  4, 16, 30, 'Onaylandi', N'Plak kontrolü'),
-    ('10000000022', N'Tam Protez',                 N'Dr. Onur Kaya',    5, 10,  0, 'Planlandi', N'Protez ölçü'),
+    ('10000000022', N'Tam Protez',                 N'Dr. Onur Kaya',    5, 10,  0, 'Onaylandi', N'Protez ölçü'),
     ('10000000023', N'Diş Taşı Temizliği',         N'Dr. Selin Aksoy',  5, 13,  0, 'Onaylandi', N'Rutin kontrol'),
     ('10000000024', N'Kompozit Dolgu',             N'Dr. Selin Aksoy',  6,  8, 30, 'Onaylandi', N'Arka diş dolgusu'),
-    ('10000000025', N'Flor Uygulaması',            N'Dr. Ceren Demir',  6, 11,  0, 'Planlandi', N'Koruyucu uygulama'),
+    ('10000000025', N'Flor Uygulaması',            N'Dr. Ceren Demir',  6, 11,  0, 'Onaylandi', N'Koruyucu uygulama'),
     ('10000000026', N'Kanal Tedavisi (Tek Kanal)', N'Dr. Onur Kaya',    7, 10, 30, 'Onaylandi', N'Kanal tedavisi 1. seans'),
-    ('10000000027', N'Amalgam Dolgu',              N'Dr. Burak Yılmaz', 7, 13, 30, 'Planlandi', N'Arka diş dolgusu'),
-    ('10000000028', N'Fissür Örtücü',              N'Dr. Selin Aksoy',  7, 15, 30, 'Planlandi', N'Koruyucu uygulama'),
-    ('10000000029', N'Diş Eti Tedavisi',           N'Dr. Selin Aksoy',  8, 11,  0, 'Planlandi', N'Diş eti bakımı'),
+    ('10000000027', N'Amalgam Dolgu',              N'Dr. Burak Yılmaz', 7, 13, 30, 'Onaylandi', N'Arka diş dolgusu'),
+    ('10000000028', N'Fissür Örtücü',              N'Dr. Selin Aksoy',  7, 15, 30, 'Onaylandi', N'Koruyucu uygulama'),
+    ('10000000029', N'Diş Eti Tedavisi',           N'Dr. Selin Aksoy',  8, 11,  0, 'Onaylandi', N'Diş eti bakımı'),
     ('10000000030', N'Diş Beyazlatma',             N'Dr. Ceren Demir',  8, 13,  0, 'Onaylandi', N'Ofis tipi beyazlatma'),
     ('10000000031', N'Gömülü Diş Çekimi',          N'Dr. Onur Kaya',    9,  8, 30, 'Onaylandi', N'Cerrahi çekim'),
-    ('10000000032', N'Diş Eti Tedavisi',           N'Dr. Burak Yılmaz', 9, 14, 30, 'Planlandi', N'Periodontal bakım'),
-    ('10000000033', N'Lamina',                     N'Dr. Selin Aksoy', 10, 10,  0, 'Planlandi', N'Ön diş lamina'),
+    ('10000000032', N'Diş Eti Tedavisi',           N'Dr. Burak Yılmaz', 9, 14, 30, 'Onaylandi', N'Periodontal bakım'),
+    ('10000000033', N'Lamina',                     N'Dr. Selin Aksoy', 10, 10,  0, 'Onaylandi', N'Ön diş lamina'),
     ('10000000034', N'Metal Braket',               N'Dr. Ceren Demir', 10, 15,  0, 'Onaylandi', N'Ortodonti başlangıç'),
-    ('10000000035', N'Diş Çekimi',                 N'Dr. Onur Kaya',   11, 11, 30, 'Planlandi', N'Basit çekim'),
+    ('10000000035', N'Diş Çekimi',                 N'Dr. Onur Kaya',   11, 11, 30, 'Onaylandi', N'Basit çekim'),
     ('10000000010', N'Diş Taşı Temizliği',         N'Dr. Selin Aksoy',  3, 13, 30, 'Onaylandi', N'Kontrol randevusu');
 
 CREATE TABLE #EkRandevu

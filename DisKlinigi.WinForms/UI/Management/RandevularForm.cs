@@ -93,7 +93,7 @@ namespace DisKlinigi.WinForms.UI.Management
                 sure,
                 FieldSpec.Choice(
                     "Durum", "Durum",
-                    new[] { "Planlandi", "Onaylandi", "Tamamlandi", "Iptal", "Gelmedi" }),
+                    new[] { "Onaylandi", "Tamamlandi", "Iptal", "Gelmedi" }),
                 FieldSpec.Multiline("Notlar", "Notlar", 300)
             };
         }
@@ -259,6 +259,57 @@ namespace DisKlinigi.WinForms.UI.Management
             }
 
             return null;
+        }
+
+        protected override void OnAfterSave(int key, bool isUpdate)
+        {
+            if (!string.Equals(GetDurum(), "Tamamlandi", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            try
+            {
+                DataTable result = Db.Query(
+                    "sp_Randevular_TedaviKaydiOlustur",
+                    Db.Int("@RandevuID", key));
+
+                if (result.Rows.Count == 0)
+                {
+                    return;
+                }
+
+                object created = result.Rows[0]["Olusturuldu"];
+                object tedaviId = result.Rows[0]["TedaviID"];
+
+                if (created != null
+                    && created != DBNull.Value
+                    && Convert.ToInt32(created) == 1
+                    && tedaviId != null
+                    && tedaviId != DBNull.Value)
+                {
+                    SetStatus(
+                        "Randevu tamamlandı; tedavi kaydı otomatik eklendi (Tedavi ID: " + tedaviId + ").",
+                        Theme.Success);
+                }
+            }
+            catch (Exception ex)
+            {
+                Warn("Randevu kaydedildi ancak tedavi kaydı oluşturulamadı: " + ex.Message);
+            }
+        }
+
+        private string GetDurum()
+        {
+            EditorField field = FindEditor("Durum");
+            ComboBox combo = field == null ? null : field.Input as ComboBox;
+
+            if (combo == null || combo.SelectedItem == null)
+            {
+                return null;
+            }
+
+            return Convert.ToString(combo.SelectedItem);
         }
 
         protected override void AdjustParameters(List<SqlParameter> parameters, bool isUpdate)

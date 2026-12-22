@@ -336,7 +336,7 @@ Hasta randevularını, doktor ve durum bilgilerini tutar. Fiziksel silme yerine
 | `DoktorAdSoyad` | NVARCHAR(80) | NOT NULL (tarihsel) | Doktor adı; `DoktorID` ile senkron tutulan eski/uyumluluk kolonu |
 | `RandevuTarihi` | DATETIME2 | NOT NULL | Randevu başlangıcı |
 | `SureDk` | SMALLINT | CHECK > 0 | Randevu süresi |
-| `Durum` | VARCHAR(20) | CHECK | `Planlandi` / `Onaylandi` / `Tamamlandi` / `Iptal` / `Gelmedi` |
+| `Durum` | VARCHAR(20) | CHECK | `Onaylandi` / `Tamamlandi` / `Iptal` / `Gelmedi` |
 | `Notlar` | NVARCHAR(300) | NULL | Serbest not |
 | `SilindiMi` | BIT | DEFAULT 0 | Soft delete işareti |
 | `GuncellemeTarihi` | DATETIME2 | NULL | Son güncelleme zamanı |
@@ -669,7 +669,7 @@ EXEC dbo.sp_Randevular_Insert
      @DoktorID     = 4,
      @RandevuTarihi= '2027-01-15 10:00:00',
      @SureDk       = 30,
-     @Durum        = 'Planlandi',
+     @Durum        = 'Onaylandi',
      @YeniRandevuID= @RandevuID OUTPUT;
 
 EXEC dbo.sp_Randevular_Delete @RandevuID = @RandevuID;
@@ -786,6 +786,13 @@ Her modül kendi formunda açılır ve **ayrı butonlarla** dört CRUD işlemini
 > tıklanabilir, **Dolu** dilimler gri ve devre dışıdır (seçilemez). Pazar günleri "klinik kapalıdır"
 > mesajı gösterilir. Süre değişince doluluk yeniden hesaplanır; seçili saat hâlâ boşsa korunur.
 > Seçilen gün + saat kayıt sırasında `DATETIME2` olarak birleştirilir.
+>
+> **Randevu durumu ve otomatik tedavi kaydı:** Randevu formundaki Durum listesi `Onaylandi`,
+> `Tamamlandi`, `Iptal` ve `Gelmedi` seçeneklerinden oluşur; `Planlandi` listeden kaldırılmıştır
+> (eski kayıtlar `Onaylandi` olarak güncellenmiştir). Bir randevu `Tamamlandi` olarak
+> kaydedildiğinde `sp_Randevular_TedaviKaydiOlustur` çalışır ve hizmetin birim fiyatıyla,
+> `Adet = 1`, `OdemeDurumu = 'Bekliyor'` olarak Tedavi Kayıtları'na otomatik kayıt ekler; aynı
+> randevu için ikinci kez kayıt oluşturulmaz.
 
 Ortak form yapısı:
 

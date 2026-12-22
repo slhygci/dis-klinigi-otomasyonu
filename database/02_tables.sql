@@ -160,7 +160,7 @@ CREATE TABLE dbo.Randevular
     DoktorAdSoyad   NVARCHAR(80)      NOT NULL,
     RandevuTarihi   DATETIME2(0)      NOT NULL,
     SureDk          SMALLINT          NOT NULL CONSTRAINT DF_Randevular_Sure  DEFAULT (30),
-    Durum           VARCHAR(20)       NOT NULL CONSTRAINT DF_Randevular_Durum DEFAULT ('Planlandi'),
+    Durum           VARCHAR(20)       NOT NULL CONSTRAINT DF_Randevular_Durum DEFAULT ('Onaylandi'),
     Notlar          NVARCHAR(300)     NULL,
     SilindiMi       BIT               NOT NULL CONSTRAINT DF_Randevular_Silindi DEFAULT (0),
     OlusturmaTarihi DATETIME2(0)      NOT NULL CONSTRAINT DF_Randevular_Olusturma DEFAULT SYSDATETIME(),
