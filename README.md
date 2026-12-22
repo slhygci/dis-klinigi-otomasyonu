@@ -21,8 +21,9 @@
 MSSQL veritabanında yöneten örnek bir otomasyon projesidir. Proje; **.NET Framework 4.8 Windows
 Forms** masaüstü uygulaması, **3. Normal Form (3NF)** uyumlu sekiz iş tablosu (`Hastalar`,
 `TedaviKategorileri`, `MalzemeTedarikcileri`, `TedaviHizmetleri`, `TedaviKayitlari`, `Randevular`,
-`Kullanicilar`, `Doktorlar`), **33 CRUD/yardımcı stored procedure** (24 çekirdek CRUD + 4 kullanıcı
-CRUD + 4 doktor CRUD + 1 giriş prosedürü), **11 rapor stored procedure**, **10 trigger** (biri
+`Kullanicilar`, `Doktorlar`), **35 CRUD/yardımcı stored procedure** (24 çekirdek CRUD + 4 kullanıcı
+CRUD + 4 doktor CRUD + 1 giriş prosedürü + 1 randevu saat ızgarası + 1 otomatik tedavi kaydı),
+**11 rapor/yardımcı stored procedure** (9 analiz raporu + 1 denetim + 1 dashboard), **10 trigger** (biri
 `INSTEAD OF DELETE`), **6 non-clustered index** ve **9 raporlama view'ı** içerir. Uygulama
 tamamlanmıştır: rol tabanlı giriş ekranı, dashboard, 6 tablo yönetim formu, trigger test merkezleri
 ve rapor ekranı çalışır durumdadır; doktor bilgisi serbest metinden `Doktorlar` tablosuna ve
@@ -128,7 +129,7 @@ dis-klinigi-proje/
 | Katman | Bileşen | Görev |
 |---|---|---|
 | Veri | 8 iş tablosu + `DenetimKayitlari` | 3NF uyumlu kalıcı veri, kullanıcı/rol ve denetim izi |
-| Erişim | 33 CRUD/yardımcı + 11 rapor stored procedure | Parametreli, hatasız CRUD, giriş ve raporlama işlemleri |
+| Erişim | 35 CRUD/yardımcı + 11 rapor/yardımcı stored procedure (toplam 46) | Parametreli, hatasız CRUD, giriş ve raporlama işlemleri |
 | İş kuralları | 10 trigger | Bütünlük, çakışma kontrolü, otomatik denetim, soft delete |
 | Performans | 6 non-clustered index | PK dışındaki arama/filtreleme senaryoları |
 | Raporlama | 9 view | Gelir, randevu, tedarikçi ve doktor analizleri |
@@ -533,7 +534,7 @@ UNION ALL SELECT 'Kullanicilar', COUNT(*) FROM dbo.Kullanicilar;
 
 ## 🧩 Nesne Envanteri
 
-### Stored Procedure'ler (24 çekirdek CRUD + 4 kullanıcı + 4 doktor + 1 giriş + 1 saat ızgarası = 34)
+### Stored Procedure'ler (24 çekirdek CRUD + 4 kullanıcı CRUD + 4 doktor CRUD + 1 giriş + 1 saat ızgarası + 1 otomatik tedavi + 11 rapor/yardımcı = 46)
 
 | Tablo | Insert | Select | Update | Delete |
 |---|---|---|---|---|
@@ -548,6 +549,10 @@ UNION ALL SELECT 'Kullanicilar', COUNT(*) FROM dbo.Kullanicilar;
 
 Ek olarak **`sp_Kullanici_Giris`** (`10_auth.sql`) kullanıcı adı + şifre doğrulamasını yapar;
 başarıda `KullaniciID`, `KullaniciAdi`, `Rol` döndürür, başarısızlıkta `THROW` ile Türkçe hata verir.
+**`sp_Randevular_TedaviKaydiOlustur`** `Tamamlandi` durumundaki randevu için hizmetin birim
+fiyatıyla tek seferlik tedavi kaydı oluşturur; **`sp_Randevular_UygunSaatler`** randevu saat
+ızgarasını, **`sp_DenetimKayitlari_Select`** denetim kayıtlarını, **`sp_Dashboard_Ozet`** dashboard
+özetini döndürür.
 
 > `sp_TedaviKayitlari_Insert/_Update` ve `sp_Randevular_Insert/_Update` yeni `@DoktorID INT = NULL`
 > parametresini kabul eder. Eski çağrıların bozulmaması için mevcut `@DoktorAdSoyad` parametresi
@@ -864,8 +869,8 @@ listede seçili satırı kullanır ve sonucu hem günlüğe hem `DenetimKayitlar
 ![Raporlar ekranı](docs/ekranlar/09-raporlar.png)
 
 Sol taraftaki numaralı listeden 9 rapor seçilir; sağdaki `DataGridView` ilgili
-stored procedure'ün çıktısını gösterir. Üstteki araç çubuğunda **Yenile**, **CSV Dışa Aktar**,
-**Hasta Detayı** ve satır sayısı / prosedür adı bilgisi yer alır.
+stored procedure'ün çıktısını gösterir. Üstteki araç çubuğunda **Yenile**, **CSV Dışa Aktar**
+ve satır sayısı / prosedür adı bilgisi yer alır.
 
 Tutar içeren kolonlar raporda `1.234,56 TL` biçiminde gösterilir: `BirimFiyat`,
 `ToplamHarcama`, `OdenenTutar`, `KalanBakiye`, `BrutGelir`, `IndirimTutari`, `NetGelir`,
@@ -885,11 +890,11 @@ yüzde (`Yuzde`) kolonlarına `TL` eklenmez.
 | 08 | Doktor Performansı | `sp_Rapor_DoktorPerformansi` |
 | 09 | Hasta Tedavi Özeti (360°) | `sp_Rapor_HastaTedaviOzeti` |
 
-**En Çok Tedavi Alan Hastalar** başta olmak üzere `HastaID` kolonu içeren hasta raporlarında
-bir satır seçildiğinde **Hasta Detayı** butonu etkinleşir; satıra çift tıklamak da aynı detay
-ekranını açar. **En Çok Tedavi Alan Hastalar** raporu `TedaviKayitlari` tablosundaki tüm
-kayıtları hasta bazlı tedavi sayısına göre çoktan aza sıralı listeler; **En Çok Randevu Alan
-Hastalar** raporu ise randevusu olan tüm hastaları 10 kayıt sınırı olmadan getirir.
+**En Çok Tedavi Alan Hastalar** raporu `TedaviKayitlari` tablosundaki tüm kayıtları hasta
+bazlı tedavi sayısına göre çoktan aza sıralı listeler ve yalnızca `HastaID`, `HastaAdSoyad`,
+`HizmetAdi`, `TedaviSayisi` kolonlarını gösterir; **En Çok Randevu Alan Hastalar** raporu ise
+randevusu olan tüm hastaları 10 kayıt sınırı olmadan getirir. Hasta Detayı ekranı yalnızca
+**Hastalar** formundaki **Hasta Detayı** butonu veya satıra çift tıklama ile açılır.
 
 ### İkon rehberi
 
@@ -940,7 +945,7 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 
 `08_verification.sql` aşağıdaki kontrolleri otomatik yapar:
 
-- Tablo satır sayıları ve nesne envanteri (34 CRUD/yardımcı + 11 rapor SP, 10 trigger, 6 index, 9 view)
+- Tablo satır sayıları ve nesne envanteri (35 CRUD/yardımcı + 11 rapor/yardımcı SP = 46, 10 trigger, 6 index, 9 view)
 - `INSERT → UPDATE → DELETE` CRUD döngüsü (transaction içinde, geri alınır)
 - `INSTEAD OF DELETE` soft delete davranışı
 - Doktor randevu çakışma trigger'ının hata üretmesi (10:00'da 60 dk + 10:30'da 30 dk, grid uyumlu saatlerle)
@@ -953,7 +958,7 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 |---|---|---|
 | Veritabanı oluşturma | `DisKlinigiDB` mevcut | ✅ Oluşturuldu (SQL Server 2025 Express) |
 | Tablo sayısı | 8 iş tablosu + 1 denetim tablosu | ✅ 9 |
-| Stored procedure | 34 CRUD/yardımcı + 11 rapor/yardımcı | ✅ 45 (34 CRUD/giriş/saat ızgarası, 9 rapor, 1 audit, 1 dashboard) |
+| Stored procedure | 35 CRUD/yardımcı + 11 rapor/yardımcı | ✅ 46 (24 çekirdek + 4 kullanıcı + 4 doktor CRUD, 1 giriş, 1 saat ızgarası, 1 otomatik tedavi, 9 rapor, 1 audit, 1 dashboard) |
 | Trigger | 10 | ✅ 10 (1 `INSTEAD OF DELETE`) |
 | Non-clustered index | 6 | ✅ 6 (3 tablo) |
 | View | 9 | ✅ 9 |
