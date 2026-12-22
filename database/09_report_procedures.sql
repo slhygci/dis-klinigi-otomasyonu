@@ -28,7 +28,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_Rapor_EnCokTedaviAlanHastalar
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT * FROM dbo.vw_EnCokTedaviAlanHastalar;
+    SELECT * FROM dbo.vw_EnCokTedaviAlanHastalar
+    ORDER BY TedaviSayisi DESC, ToplamHarcama DESC;
 END;
 GO
 

@@ -47,7 +47,7 @@ GO
 
 CREATE OR ALTER VIEW dbo.vw_EnCokTedaviAlanHastalar
 AS
-SELECT TOP (10)
+SELECT
        h.HastaID,
        h.Ad + N' ' + h.Soyad AS HastaAdSoyad,
        h.Telefon,
@@ -59,8 +59,7 @@ SELECT TOP (10)
        MAX(tk.TedaviTarihi) AS SonTedaviTarihi
 FROM dbo.Hastalar AS h
 INNER JOIN dbo.TedaviKayitlari AS tk ON tk.HastaID = h.HastaID
-GROUP BY h.HastaID, h.Ad, h.Soyad, h.Telefon
-ORDER BY SUM(tk.ToplamTutar) DESC, COUNT(tk.TedaviID) DESC;
+GROUP BY h.HastaID, h.Ad, h.Soyad, h.Telefon;
 GO
 
 

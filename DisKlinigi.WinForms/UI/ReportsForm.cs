@@ -90,7 +90,7 @@ namespace DisKlinigi.WinForms.UI
             _items.Add(new ReportItem
             {
                 Title = "En Çok Tedavi Alan Hastalar",
-                Description = "Harcama, ödenen, kalan bakiye • tıkla: hasta detayı",
+                Description = "Tedavi sayısı, harcama, kalan bakiye • tıkla: hasta detayı",
                 Procedure = "sp_Rapor_EnCokTedaviAlanHastalar",
                 Icon = "treatment"
             });
