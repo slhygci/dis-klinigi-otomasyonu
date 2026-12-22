@@ -28,6 +28,8 @@ namespace DisKlinigi.WinForms.UI
         private static readonly HashSet<string> MoneyColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "BirimFiyat",
+            "ToplamTutar",
+            "KalanTutar",
             "ToplamHarcama",
             "OdenenTutar",
             "KalanBakiye",
@@ -90,7 +92,7 @@ namespace DisKlinigi.WinForms.UI
             _items.Add(new ReportItem
             {
                 Title = "En Çok Tedavi Alan Hastalar",
-                Description = "Tüm tedavi alan hastalar; tedavi sayısına göre sıralı",
+                Description = "Tüm tedavi kayıtları; tedavi sayısına göre çoktan aza sıralı",
                 Procedure = "sp_Rapor_EnCokTedaviAlanHastalar",
                 Icon = "treatment"
             });

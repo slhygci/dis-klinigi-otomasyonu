@@ -29,8 +29,48 @@ CREATE OR ALTER PROCEDURE dbo.sp_Rapor_EnCokTedaviAlanHastalar
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT * FROM dbo.vw_EnCokTedaviAlanHastalar
-    ORDER BY TedaviSayisi DESC, ToplamHarcama DESC;
+
+    WITH Kayitlar AS
+    (
+        SELECT
+            tk.TedaviID,
+            tk.HastaID,
+            h.Ad + N' ' + h.Soyad AS HastaAdSoyad,
+            h.Telefon,
+            tk.HizmetID,
+            s.HizmetAdi,
+            tk.DoktorAdSoyad,
+            tk.TedaviTarihi,
+            tk.Adet,
+            tk.BirimFiyat,
+            tk.ToplamTutar,
+            tk.OdenenTutar,
+            tk.ToplamTutar - tk.OdenenTutar AS KalanTutar,
+            tk.OdemeDurumu,
+            COUNT(*) OVER (PARTITION BY tk.HastaID) AS TedaviSayisi,
+            CAST(SUM(tk.ToplamTutar) OVER (PARTITION BY tk.HastaID) AS DECIMAL(14,2)) AS HastaToplamHarcama
+        FROM dbo.TedaviKayitlari AS tk
+        INNER JOIN dbo.Hastalar AS h ON h.HastaID = tk.HastaID
+        INNER JOIN dbo.TedaviHizmetleri AS s ON s.HizmetID = tk.HizmetID
+    )
+    SELECT
+        TedaviID,
+        HastaID,
+        HastaAdSoyad,
+        Telefon,
+        TedaviSayisi,
+        HizmetID,
+        HizmetAdi,
+        DoktorAdSoyad,
+        TedaviTarihi,
+        Adet,
+        BirimFiyat,
+        ToplamTutar,
+        OdenenTutar,
+        KalanTutar,
+        OdemeDurumu
+    FROM Kayitlar
+    ORDER BY TedaviSayisi DESC, HastaToplamHarcama DESC, TedaviTarihi DESC, TedaviID DESC;
 END;
 GO
 

@@ -887,10 +887,9 @@ yüzde (`Yuzde`) kolonlarına `TL` eklenmez.
 
 **En Çok Tedavi Alan Hastalar** başta olmak üzere `HastaID` kolonu içeren hasta raporlarında
 bir satır seçildiğinde **Hasta Detayı** butonu etkinleşir; satıra çift tıklamak da aynı detay
-ekranını açar. **En Çok Tedavi Alan Hastalar** raporu tedavi kaydı olan tüm hastaları,
-**En Çok Randevu Alan Hastalar** raporu ise randevusu olan tüm hastaları 10 kayıt sınırı
-olmadan getirir ve ilgili sayıya göre sıralar; tamamlanan randevular otomatik tedavi kaydına
-dönüştüğü için yeni hastalar da bu listelerde yer alır.
+ekranını açar. **En Çok Tedavi Alan Hastalar** raporu `TedaviKayitlari` tablosundaki tüm
+kayıtları hasta bazlı tedavi sayısına göre çoktan aza sıralı listeler; **En Çok Randevu Alan
+Hastalar** raporu ise randevusu olan tüm hastaları 10 kayıt sınırı olmadan getirir.
 
 ### İkon rehberi
 
