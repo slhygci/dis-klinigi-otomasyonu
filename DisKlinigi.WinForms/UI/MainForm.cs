@@ -358,7 +358,7 @@ namespace DisKlinigi.WinForms.UI
             _connectionLabel.Location = new Point(24, 8);
 
             Label right = Theme.Label(
-                "33 CRUD/giriş + 11 rapor prosedürü  •  10 trigger  •  6 index  •  9 view  •  v1.0",
+                "35 CRUD/yardımcı + 11 rapor/yardımcı prosedürü  •  10 trigger  •  6 index  •  9 view  •  v1.0",
                 8.5f,
                 Theme.Muted);
             right.Dock = DockStyle.Right;

@@ -10,7 +10,7 @@ PRINT N'============================================================';
 PRINT N' 1) NESNE ENVANTERI';
 PRINT N'============================================================';
 
-SELECT N'Tablolar (8 iş + 1 denetim)' AS Bilesen,
+SELECT N'Tablolar (7 iş + 1 kullanıcı + 1 denetim)' AS Bilesen,
        COUNT(*) AS Adet
 FROM sys.tables
 WHERE is_ms_shipped = 0

@@ -82,7 +82,14 @@ namespace DisKlinigi.WinForms.UI.Controls
                 }
                 catch (SqlException ex)
                 {
-                    LogSuccessLine("✔ Trigger kuralı devreye girdi (beklenen): " + SqlErrorText(ex));
+                    if (ex.Number == 50010)
+                    {
+                        LogSuccessLine("✔ Trigger kuralı devreye girdi (beklenen): " + SqlErrorText(ex));
+                    }
+                    else
+                    {
+                        LogErrorLine("✖ Beklenmeyen SQL hatası: " + SqlErrorText(ex));
+                    }
                 }
             });
         }
@@ -129,7 +136,14 @@ namespace DisKlinigi.WinForms.UI.Controls
                 }
                 catch (SqlException ex)
                 {
-                    LogSuccessLine("✔ Trigger kuralı devreye girdi (beklenen): " + SqlErrorText(ex));
+                    if (ex.Number == 50011)
+                    {
+                        LogSuccessLine("✔ Trigger kuralı devreye girdi (beklenen): " + SqlErrorText(ex));
+                    }
+                    else
+                    {
+                        LogErrorLine("✖ Beklenmeyen SQL hatası: " + SqlErrorText(ex));
+                    }
                 }
             });
         }

@@ -19,10 +19,10 @@
 
 **DisKlinigiDB**, bir diş kliniğinin hasta, randevu, tedavi ve malzeme tedarik süreçlerini tek bir
 MSSQL veritabanında yöneten örnek bir otomasyon projesidir. Proje; **.NET Framework 4.8 Windows
-Forms** masaüstü uygulaması, **3. Normal Form (3NF)** uyumlu sekiz iş tablosu (`Hastalar`,
+Forms** masaüstü uygulaması, **3. Normal Form (3NF)** uyumlu yedi iş tablosu (`Hastalar`,
 `TedaviKategorileri`, `MalzemeTedarikcileri`, `TedaviHizmetleri`, `TedaviKayitlari`, `Randevular`,
-`Kullanicilar`, `Doktorlar`), **35 CRUD/yardımcı stored procedure** (24 çekirdek CRUD + 4 kullanıcı
-CRUD + 4 doktor CRUD + 1 giriş prosedürü + 1 randevu saat ızgarası + 1 otomatik tedavi kaydı),
+`Doktorlar`) ile yardımcı `Kullanicilar` ve teknik `DenetimKayitlari` tablosu, **35 CRUD/yardımcı
+stored procedure** (24 çekirdek CRUD + 4 kullanıcı CRUD + 4 doktor CRUD + 1 giriş prosedürü + 1 randevu saat ızgarası + 1 otomatik tedavi kaydı),
 **11 rapor/yardımcı stored procedure** (9 analiz raporu + 1 denetim + 1 dashboard), **10 trigger** (biri
 `INSTEAD OF DELETE`), **6 non-clustered index** ve **9 raporlama view'ı** içerir. Uygulama
 tamamlanmıştır: rol tabanlı giriş ekranı, dashboard, 6 tablo yönetim formu, trigger test merkezleri
@@ -128,7 +128,7 @@ dis-klinigi-proje/
 
 | Katman | Bileşen | Görev |
 |---|---|---|
-| Veri | 8 iş tablosu + `DenetimKayitlari` | 3NF uyumlu kalıcı veri, kullanıcı/rol ve denetim izi |
+| Veri | 7 iş tablosu + `Kullanicilar` + `DenetimKayitlari` | 3NF uyumlu kalıcı veri, kullanıcı/rol ve denetim izi |
 | Erişim | 35 CRUD/yardımcı + 11 rapor/yardımcı stored procedure (toplam 46) | Parametreli, hatasız CRUD, giriş ve raporlama işlemleri |
 | İş kuralları | 10 trigger | Bütünlük, çakışma kontrolü, otomatik denetim, soft delete |
 | Performans | 6 non-clustered index | PK dışındaki arama/filtreleme senaryoları |
@@ -247,8 +247,8 @@ erDiagram
 
 > **Not:** `DenetimKayitlari`, trigger'ların ürettiği teknik bir denetim (audit) tablosudur.
 > `Kullanicilar` uygulama oturum açma ve rol yetkilendirmesi için eklenen bağımsız tablodur.
-> Bu iki tablo iş modelindeki sekiz tabloya ek olarak yalnızca izleme/güvenlik amacıyla eklenmiştir;
-> tüm iş ilişkileri yukarıdaki sekiz iş tablosu üzerinden kuruludur.
+> Bu iki tablo iş modelindeki yedi iş tablosuna ek olarak yalnızca izleme/güvenlik amacıyla eklenmiştir;
+> tüm iş ilişkileri yukarıdaki yedi iş tablosu üzerinden kuruludur (toplam 9 tablo, 8 FK).
 
 ---
 
@@ -957,7 +957,7 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 | Kontrol | Beklenen | Sonuç |
 |---|---|---|
 | Veritabanı oluşturma | `DisKlinigiDB` mevcut | ✅ Oluşturuldu (SQL Server 2025 Express) |
-| Tablo sayısı | 8 iş tablosu + 1 denetim tablosu | ✅ 9 |
+| Tablo sayısı | 7 iş + 1 kullanıcı + 1 denetim tablosu | ✅ 9 |
 | Stored procedure | 35 CRUD/yardımcı + 11 rapor/yardımcı | ✅ 46 (24 çekirdek + 4 kullanıcı + 4 doktor CRUD, 1 giriş, 1 saat ızgarası, 1 otomatik tedavi, 9 rapor, 1 audit, 1 dashboard) |
 | Trigger | 10 | ✅ 10 (1 `INSTEAD OF DELETE`) |
 | Non-clustered index | 6 | ✅ 6 (3 tablo) |

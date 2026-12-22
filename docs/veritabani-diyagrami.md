@@ -67,7 +67,8 @@ erDiagram
         int TedaviID PK "IDENTITY"
         int HastaID FK
         int HizmetID FK
-        nvarchar DoktorAdSoyad
+        int DoktorID FK
+        nvarchar DoktorAdSoyad "tarihsel"
         datetime2 TedaviTarihi
         tinyint Adet
         decimal BirimFiyat "islem anindaki fiyat"
@@ -83,7 +84,8 @@ erDiagram
         int RandevuID PK "IDENTITY"
         int HastaID FK
         int HizmetID FK "NULL"
-        nvarchar DoktorAdSoyad
+        int DoktorID FK
+        nvarchar DoktorAdSoyad "tarihsel"
         datetime2 RandevuTarihi
         smallint SureDk
         varchar Durum
@@ -91,6 +93,21 @@ erDiagram
         bit SilindiMi "soft delete"
         datetime2 OlusturmaTarihi
         datetime2 GuncellemeTarihi
+    }
+
+    DOKTORLAR {
+        int DoktorID PK "IDENTITY"
+        nvarchar AdSoyad UK
+        bit AktifMi
+    }
+
+    KULLANICILAR {
+        int KullaniciID PK "IDENTITY"
+        nvarchar KullaniciAdi UK
+        varbinary SifreHash "SHA2_256"
+        varchar Rol "Yonetici/Doktor/Resepsiyon"
+        bit AktifMi
+        datetime2 OlusturmaTarihi
     }
 
     DENETIMKAYITLARI {
@@ -109,9 +126,13 @@ erDiagram
     MALZEMETEDARIKCILERI ||--o{ TEDAVIHIZMETLERI : "ana tedarikçidir"
     TEDAVIHIZMETLERI ||--o{ TEDAVIKAYITLARI : "uygulanır"
     TEDAVIHIZMETLERI ||--o{ RANDEVULAR : "planlanır"
+    DOKTORLAR ||--o{ TEDAVIKAYITLARI : "işlemi yapar"
+    DOKTORLAR ||--o{ RANDEVULAR : "randevu verir"
 ```
 
-> `DENETIMKAYITLARI` trigger'ların yazdığı teknik audit tablosudur; iş ilişkisi taşımaz.
+> `KULLANICILAR` ve `DENETIMKAYITLARI` iş ilişkisi taşımayan yardımcı/teknik tablolardır
+> (toplam 9 tablo, 7 iş tablosu ve 8 FK). `TedaviKayitlari` ile `Randevular` üzerindeki
+> `DoktorAdSoyad` kolonu `DoktorID` ile senkron tutulan tarihsel/uyumluluk kolonudur.
 
 ---
 
@@ -125,6 +146,8 @@ erDiagram
 | 4 | `MalzemeTedarikcileri` | `TedaviHizmetleri` | `AnaTedarikciID` | Hayır | `NO ACTION` |
 | 5 | `TedaviHizmetleri` | `TedaviKayitlari` | `HizmetID` | Evet | `NO ACTION` |
 | 6 | `TedaviHizmetleri` | `Randevular` | `HizmetID` | Hayır | `NO ACTION` |
+| 7 | `Doktorlar` | `TedaviKayitlari` | `DoktorID` | Evet | `NO ACTION` |
+| 8 | `Doktorlar` | `Randevular` | `DoktorID` | Evet | `NO ACTION` |
 
 ### Neden `NO ACTION`?
 
@@ -143,8 +166,10 @@ trigger'ı fiziksel silmeyi **soft delete**'e çevirir.
 | `TedaviKategorileri` | `KategoriID` | `KategoriAdi` | — | — |
 | `MalzemeTedarikcileri` | `TedarikciID` | `FirmaAdi`, `VergiNo` | — | — |
 | `TedaviHizmetleri` | `HizmetID` | `(KategoriID, HizmetAdi)` | `KategoriID`, `AnaTedarikciID` | `BirimFiyat >= 0`, `TahminiSureDk > 0` |
-| `TedaviKayitlari` | `TedaviID` | — | `HastaID`, `HizmetID` | `Adet 1–20`, `BirimFiyat >= 0`, `IndirimOrani 0–100`, `OdenenTutar >= 0`, ödeme durumu listesi |
-| `Randevular` | `RandevuID` | — | `HastaID`, `HizmetID` | `SureDk > 0`, durum listesi |
+| `TedaviKayitlari` | `TedaviID` | — | `HastaID`, `HizmetID`, `DoktorID` | `Adet 1–20`, `BirimFiyat >= 0`, `IndirimOrani 0–100`, `OdenenTutar >= 0`, ödeme durumu listesi |
+| `Randevular` | `RandevuID` | — | `HastaID`, `HizmetID`, `DoktorID` | `SureDk > 0`, durum listesi |
+| `Doktorlar` | `DoktorID` | `AdSoyad` | — | — |
+| `Kullanicilar` | `KullaniciID` | `KullaniciAdi` | — | `Rol IN ('Yonetici','Doktor','Resepsiyon')` |
 | `DenetimKayitlari` | `DenetimID` | — | — | `IslemTipi IN ('INSERT','UPDATE','DELETE')` |
 
 ---

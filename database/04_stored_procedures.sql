@@ -1235,7 +1235,7 @@ BEGIN
 END;
 GO
 
-PRINT N'25 CRUD stored procedure başarıyla oluşturuldu.';
+PRINT N'26 stored procedure başarıyla oluşturuldu (24 CRUD + 2 yardımcı).';
 GO
 
 

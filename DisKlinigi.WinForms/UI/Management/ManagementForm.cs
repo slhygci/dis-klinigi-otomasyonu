@@ -148,12 +148,18 @@ namespace DisKlinigi.WinForms.UI.Management
 
         protected ManagementForm()
         {
+            Rectangle workArea = Screen.PrimaryScreen.WorkingArea;
+            int minWidth = Math.Min(1120, workArea.Width);
+            int minHeight = Math.Min(640, workArea.Height);
+
             Text = "DisKlinigiDB";
             BackColor = Theme.Background;
             Font = Theme.Ui(9.5f);
-            StartPosition = FormStartPosition.CenterParent;
-            MinimumSize = new Size(1120, 720);
-            Size = new Size(1300, 840);
+            StartPosition = FormStartPosition.CenterScreen;
+            MinimumSize = new Size(minWidth, minHeight);
+            Size = new Size(
+                Math.Min(1300, workArea.Width),
+                Math.Min(840, workArea.Height));
             KeyPreview = true;
         }
 
@@ -236,6 +242,7 @@ namespace DisKlinigi.WinForms.UI.Management
                     if (_toolbarRight != null)
                     {
                         _toolbarRight.Controls.Add(toggle);
+                        FitToolbarRight();
                     }
                 }
             }
@@ -292,7 +299,7 @@ namespace DisKlinigi.WinForms.UI.Management
             FlowLayoutPanel left = new FlowLayoutPanel
             {
                 Dock = DockStyle.Left,
-                Width = 620,
+                Width = 580,
                 FlowDirection = FlowDirection.LeftToRight,
                 WrapContents = false,
                 BackColor = Color.Transparent
@@ -366,10 +373,30 @@ namespace DisKlinigi.WinForms.UI.Management
                 }
             }
 
+            FitToolbarRight();
+
             toolbar.Controls.Add(left);
             toolbar.Controls.Add(right);
 
             return toolbar;
+        }
+
+        private void FitToolbarRight()
+        {
+            if (_toolbarRight == null)
+            {
+                return;
+            }
+
+            int required = 4;
+
+            foreach (Control control in _toolbarRight.Controls)
+            {
+                required += Math.Max(control.Width, control.PreferredSize.Width)
+                    + control.Margin.Horizontal;
+            }
+
+            _toolbarRight.Width = Math.Max(ToolbarRightWidth, required);
         }
 
         private Panel BuildGridCard()
