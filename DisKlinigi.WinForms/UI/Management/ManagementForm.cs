@@ -81,6 +81,10 @@ namespace DisKlinigi.WinForms.UI.Management
         {
         }
 
+        protected virtual void OnRowDoubleClick()
+        {
+        }
+
         protected virtual Control ValidateExtra(out string error)
         {
             error = null;
@@ -409,6 +413,14 @@ namespace DisKlinigi.WinForms.UI.Management
                 if (!_suspendSelection)
                 {
                     SyncFromSelection();
+                }
+            };
+
+            _grid.CellDoubleClick += delegate(object sender, DataGridViewCellEventArgs e)
+            {
+                if (e.RowIndex >= 0)
+                {
+                    OnRowDoubleClick();
                 }
             };
 

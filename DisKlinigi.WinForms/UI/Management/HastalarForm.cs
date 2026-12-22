@@ -1,3 +1,4 @@
+using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Windows.Forms;
@@ -7,6 +8,8 @@ namespace DisKlinigi.WinForms.UI.Management
 {
     internal sealed class HastalarForm : ManagementForm
     {
+        private Button _detailButton;
+
         protected override string ModuleTitle
         {
             get { return "Hastalar"; }
@@ -77,6 +80,48 @@ namespace DisKlinigi.WinForms.UI.Management
                 FieldSpec.Multiline("AlerjiNotu", "Alerji Notu", 250),
                 aktif
             };
+        }
+
+        protected override Control[] CreateToolbarExtras()
+        {
+            _detailButton = Theme.Button(
+                "Hasta Detayı",
+                "patient",
+                ButtonTone.Secondary,
+                delegate { OpenSelectedDetail(); });
+            _detailButton.Width = 146;
+            _detailButton.Height = 36;
+            _detailButton.Margin = new Padding(8, 2, 0, 0);
+            _detailButton.Enabled = CurrentKey.HasValue && CurrentRow != null;
+
+            return new Control[] { _detailButton };
+        }
+
+        protected override void OnEditorsSynced()
+        {
+            if (_detailButton != null)
+            {
+                _detailButton.Enabled = CurrentKey.HasValue && CurrentRow != null;
+            }
+        }
+
+        protected override void OnRowDoubleClick()
+        {
+            OpenSelectedDetail();
+        }
+
+        private void OpenSelectedDetail()
+        {
+            if (!CurrentKey.HasValue)
+            {
+                Warn("Hasta detayını görmek için listeden bir hasta seçin.");
+                return;
+            }
+
+            using (HastaDetayForm form = new HastaDetayForm(CurrentKey.Value))
+            {
+                form.ShowDialog(this);
+            }
         }
 
         protected override Control CreateTriggerArea()

@@ -65,6 +65,7 @@
     <Compile Include="UI\Management\TedaviHizmetleriForm.cs" />
     <Compile Include="UI\Management\TedaviKayitlariForm.cs" />
     <Compile Include="UI\Management\RandevularForm.cs" />
+    <Compile Include="UI\Management\HastaDetayForm.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />

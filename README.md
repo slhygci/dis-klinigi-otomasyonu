@@ -71,9 +71,10 @@ ve rapor ekranı çalışır durumdadır; doktor bilgisi serbest metinden `Dokto
 | U9 | Giriş ekranı, oturum bilgisi ve resepsiyon rolünde silme kısıtı | `UI/LoginForm.cs`, `UI/AuthSession.cs`, `Program.cs`, `UI/MainForm.cs`, `UI/Management/ManagementForm.cs` | ✅ YAPILDI |
 | U10 | Tedavi/Randevu formlarında doktor açılır listesi (`sp_Doktorlar_Select`) | `UI/Management/TedaviKayitlariForm.cs`, `UI/Management/RandevularForm.cs` | ✅ YAPILDI |
 | U11 | 30 dk'lık randevu saat ızgarası (dolu/boş, Pazar kapalı), 50 hasta + 35 randevulu hasta, ad-soyad lookup | `database/04_stored_procedures.sql`, `database/07_seed_data.sql`, `UI/Controls/SlotPicker.cs`, `UI/Management/RandevularForm.cs`, `UI/Controls/EditorField.cs` | ✅ YAPILDI |
+| U12 | Hasta Detay Ekranı: profil, özet KPI'lar, randevu ve tedavi sekmeleri | `UI/Management/HastaDetayForm.cs`, `UI/Management/HastalarForm.cs`, `UI/Management/ManagementForm.cs` | ✅ YAPILDI |
 
 > Arayüz ilerlemesi de bu tablodan canlı olarak takip edilir. Tüm maddeler tamamlandı:
-> **11 / 11** arayüz aşaması ve **13 / 13** veritabanı aşaması **✅ YAPILDI**.
+> **12 / 12** arayüz aşaması ve **13 / 13** veritabanı aşaması **✅ YAPILDI**.
 
 ---
 
@@ -110,7 +111,7 @@ dis-klinigi-proje/
 │       ├── Theme.cs                 # Renk paleti, buton/kart/grid stilleri, ikonlar
 │       ├── IconFactory.cs           # GDI+ ile üretilen vektörel ikonlar
 │       ├── Controls/                # EditorField, ModuleCard, TriggerTestPanel
-│       └── Management/              # 6 tablo yönetim formu + ortak CRUD motoru
+│       └── Management/              # 6 tablo yönetim formu, ortak CRUD motoru + HastaDetayForm
 └── docs/
     ├── veritabani-diyagrami.md      # Mermaid ER diyagramı + ilişki matrisi
     └── ekranlar/                    # Uygulama ekran görüntüleri (01–09)
@@ -757,7 +758,8 @@ Her modül kendi formunda açılır ve **ayrı butonlarla** dört CRUD işlemini
 
 | Form | Tablo | Butonlar | Ek Özellik |
 |---|---|---|---|
-| **Hastalar** | `Hastalar` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Trigger test merkezi (3 test) |
+| **Hastalar** | `Hastalar` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Trigger test merkezi (3 test) + **Hasta Detayı** |
+| **Hasta Detayı** | `Hastalar` + `Randevular` + `TedaviKayitlari` | 🔄 Yenile · ✖️ Kapat | Profil, özet KPI'lar, randevu ve tedavi sekmeleri |
 | **Tedavi Hizmetleri** | `TedaviHizmetleri` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Kategori + tedarikçi açılır listeleri |
 | **Malzeme Tedarikçileri** | `MalzemeTedarikcileri` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Vergi / sözleşme alanları |
 | **Tedavi Kayıtları** | `TedaviKayitlari` | ➕ Ekle · ✏️ Güncelle · 🗑️ Sil | Doktor açılır listesi (`sp_Doktorlar_Select`), trigger test merkezi (3 test) |
@@ -809,6 +811,25 @@ ve `ToplamGelir` (Malzeme Tedarikçileri, Tedavi Kategorileri).
 ![Randevular formu](docs/ekranlar/07-randevular.png)
 
 ![Tedavi Kategorileri formu](docs/ekranlar/08-tedavi-kategorileri.png)
+
+### Hasta Detay Ekranı
+
+Hastalar formunda bir hasta seçilip **Hasta Detayı** butonuna basıldığında veya satıra
+**çift tıklandığında** salt okunur detay ekranı açılır. Ekran `sp_Hastalar_Select`,
+`sp_Randevular_Select` ve `sp_TedaviKayitlari_Select` prosedürlerini kullanır; yeni SQL nesnesi
+gerektirmez.
+
+| Bölüm | İçerik |
+|---|---|
+| Başlık | Hasta adı, **AKTİF / PASİF** durum rozeti, hasta numarası ve TC kimlik numarası; sağda **Yenile** ve **Kapat** butonları |
+| Profil kartı | Telefon, e-posta, doğum tarihi + yaş, cinsiyet, kan grubu, şehir, kayıt tarihi, adres ve alerji notu |
+| Özet kartları | Aktif randevu sayısı, gelecek randevu sayısı (`Planlandi` / `Onaylandi`), tedavi kaydı sayısı, toplam tahsilat ve kalan bakiye (TL) |
+| Randevular sekmesi | Tarih/saat, bitiş, hizmet, doktor, süre, durum ve notlar; **Silinenleri göster** seçeneğiyle soft delete kayıtları |
+| Tedavi Kayıtları sekmesi | Tarih/saat, kategori, hizmet, doktor, adet, birim fiyat, indirim, toplam, ödenen, kalan, ödeme durumu ve notlar; tüm tutarlar `1.234,56 TL` biçiminde |
+
+Durum ve ödeme etiketleri renkle vurgulanır; uzun adres ve alerji notları için tam metin ipucu
+gösterilir. **Esc** tuşu ekranı kapatır. Detay ekranı veri değiştirmediği için Hastalar listesindeki
+arama, seçim ve CRUD davranışları korunur.
 
 ### Trigger test merkezi
 
@@ -888,7 +909,8 @@ Tüm butonlar aksiyonunu anlatan bir ikon taşır. İkonlar harici dosya gerekti
 
 | Bileşen | Görev |
 |---|---|
-| `ManagementForm` | 6 formun ortak CRUD motoru: arama, grid, seçim, doğrulama, hata yönetimi; `HiddenColumns`, `CreateEditorExtra`, `OnEditorsSynced`, `ValidateExtra`, `AdjustParameters` genişleme noktaları |
+| `ManagementForm` | 6 formun ortak CRUD motoru: arama, grid, seçim, doğrulama, hata yönetimi; `HiddenColumns`, `CreateEditorExtra`, `OnEditorsSynced`, `RowDoubleClick`, `ValidateExtra`, `AdjustParameters` genişleme noktaları |
+| `HastaDetayForm` | Hasta profili, özet KPI kartları, randevu ve tedavi sekmeleri; silinen randevu filtresi ve renkli durum etiketleri |
 | `FieldSpec` / `EditorField` | Alan tanımı + uygun editör (metin, sayı, tarih, onay kutusu, açılır liste, yazdıkça filtreleyen `Lookup` ComboBox) |
 | `SlotPicker` | Randevular formundaki 15 dilimli (3×5) saat ızgarası; dolu dilimler devre dışı, boş dilimler seçilebilir |
 | `TriggerTestPanel` | Trigger test merkezi iskeleti; günlük, aksiyon akışı ve denetim tablosu |
