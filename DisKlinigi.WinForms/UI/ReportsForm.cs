@@ -7,6 +7,7 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 using DisKlinigi.WinForms.Data;
+using DisKlinigi.WinForms.UI.Management;
 
 namespace DisKlinigi.WinForms.UI
 {
@@ -51,6 +52,7 @@ namespace DisKlinigi.WinForms.UI
         private Label _descriptionLabel;
         private Label _statusLabel;
         private DataTable _currentTable;
+        private Button _detailButton;
 
         public ReportsForm()
         {
@@ -88,7 +90,7 @@ namespace DisKlinigi.WinForms.UI
             _items.Add(new ReportItem
             {
                 Title = "En Çok Tedavi Alan Hastalar",
-                Description = "Harcama, ödenen ve kalan bakiye",
+                Description = "Harcama, ödenen, kalan bakiye • tıkla: hasta detayı",
                 Procedure = "sp_Rapor_EnCokTedaviAlanHastalar",
                 Icon = "treatment"
             });
@@ -234,6 +236,20 @@ namespace DisKlinigi.WinForms.UI
             };
             exportHost.Controls.Add(export);
 
+            _detailButton = Theme.Button("Hasta Detayı", "patient", ButtonTone.Secondary, delegate { OpenPatientDetail(); });
+            _detailButton.Width = 146;
+            _detailButton.Height = 36;
+            _detailButton.Enabled = false;
+
+            Panel detailHost = new Panel
+            {
+                Dock = DockStyle.Left,
+                Width = 158,
+                BackColor = Color.Transparent,
+                Padding = new Padding(10, 0, 0, 0)
+            };
+            detailHost.Controls.Add(_detailButton);
+
             Label procedureLabel = Theme.Label("stored procedure", 8.5f, Theme.Muted);
             procedureLabel.Dock = DockStyle.Fill;
             procedureLabel.TextAlign = ContentAlignment.MiddleRight;
@@ -241,12 +257,21 @@ namespace DisKlinigi.WinForms.UI
             _statusLabel = procedureLabel;
 
             toolbar.Controls.Add(procedureLabel);
+            toolbar.Controls.Add(detailHost);
             toolbar.Controls.Add(exportHost);
             toolbar.Controls.Add(refresh);
 
             _grid = new DataGridView { Dock = DockStyle.Fill };
             Theme.StyleGrid(_grid);
             _grid.CellFormatting += Grid_CellFormatting;
+            _grid.SelectionChanged += delegate { UpdateDetailButton(); };
+            _grid.CellDoubleClick += delegate(object sender, DataGridViewCellEventArgs e)
+            {
+                if (e.RowIndex >= 0)
+                {
+                    OpenPatientDetail();
+                }
+            };
 
             reportCard.Controls.Add(_grid);
             reportCard.Controls.Add(toolbar);
@@ -422,6 +447,8 @@ namespace DisKlinigi.WinForms.UI
             {
                 _currentTable = Db.Query(item.Procedure);
                 _grid.DataSource = _currentTable;
+                _grid.ClearSelection();
+                UpdateDetailButton();
                 _statusLabel.Text = _currentTable.Rows.Count + " satır  •  " + item.Procedure;
                 _statusLabel.ForeColor = Theme.Muted;
             }
@@ -429,8 +456,67 @@ namespace DisKlinigi.WinForms.UI
             {
                 _currentTable = null;
                 _grid.DataSource = null;
+                UpdateDetailButton();
                 _statusLabel.Text = "Rapor okunamadı: " + ex.Message;
                 _statusLabel.ForeColor = Theme.Danger;
+            }
+        }
+
+        private void UpdateDetailButton()
+        {
+            if (_detailButton != null)
+            {
+                _detailButton.Enabled = SelectedPatientId().HasValue;
+            }
+        }
+
+        private int? SelectedPatientId()
+        {
+            if (_currentTable == null || _grid == null || _grid.CurrentRow == null || _grid.SelectedRows.Count == 0)
+            {
+                return null;
+            }
+
+            DataRowView view = _grid.CurrentRow.DataBoundItem as DataRowView;
+
+            if (view == null || !view.Row.Table.Columns.Contains("HastaID"))
+            {
+                return null;
+            }
+
+            object value = view.Row["HastaID"];
+
+            if (value == null || value == DBNull.Value)
+            {
+                return null;
+            }
+
+            int patientId;
+
+            if (!int.TryParse(
+                    Convert.ToString(value, CultureInfo.InvariantCulture),
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out patientId))
+            {
+                return null;
+            }
+
+            return patientId;
+        }
+
+        private void OpenPatientDetail()
+        {
+            int? patientId = SelectedPatientId();
+
+            if (!patientId.HasValue)
+            {
+                return;
+            }
+
+            using (HastaDetayForm form = new HastaDetayForm(patientId.Value))
+            {
+                form.ShowDialog(this);
             }
         }
 

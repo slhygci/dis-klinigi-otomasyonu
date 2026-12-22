@@ -857,8 +857,8 @@ listede seçili satırı kullanır ve sonucu hem günlüğe hem `DenetimKayitlar
 ![Raporlar ekranı](docs/ekranlar/09-raporlar.png)
 
 Sol taraftaki numaralı listeden 9 rapor seçilir; sağdaki `DataGridView` ilgili
-stored procedure'ün çıktısını gösterir. Üstteki araç çubuğunda **Yenile**, **CSV Dışa Aktar**
-ve satır sayısı / prosedür adı bilgisi yer alır.
+stored procedure'ün çıktısını gösterir. Üstteki araç çubuğunda **Yenile**, **CSV Dışa Aktar**,
+**Hasta Detayı** ve satır sayısı / prosedür adı bilgisi yer alır.
 
 Tutar içeren kolonlar raporda `1.234,56 TL` biçiminde gösterilir: `BirimFiyat`,
 `ToplamHarcama`, `OdenenTutar`, `KalanBakiye`, `BrutGelir`, `IndirimTutari`, `NetGelir`,
@@ -877,6 +877,10 @@ yüzde (`Yuzde`) kolonlarına `TL` eklenmez.
 | 07 | Randevu Durum Özeti | `sp_Rapor_RandevuDurumOzeti` |
 | 08 | Doktor Performansı | `sp_Rapor_DoktorPerformansi` |
 | 09 | Hasta Tedavi Özeti (360°) | `sp_Rapor_HastaTedaviOzeti` |
+
+**En Çok Tedavi Alan Hastalar** başta olmak üzere `HastaID` kolonu içeren hasta raporlarında
+bir satır seçildiğinde **Hasta Detayı** butonu etkinleşir; satıra çift tıklamak da aynı detay
+ekranını açar.
 
 ### İkon rehberi
 
