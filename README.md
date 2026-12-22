@@ -141,6 +141,8 @@ dis-klinigi-proje/
 > Ayrıntılı sürüm, ilişki matrisi ve SSMS'te diyagram oluşturma adımları:
 > [`docs/veritabani-diyagrami.md`](docs/veritabani-diyagrami.md)
 
+![DisKlinigiDB ER Diyagramı](docs/veritabani-diyagrami.png)
+
 ```mermaid
 erDiagram
     HASTALAR {

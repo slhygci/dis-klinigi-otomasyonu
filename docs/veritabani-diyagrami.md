@@ -6,6 +6,12 @@ ve SSMS üzerinde diyagram oluşturma adımlarını içerir.
 > Ana diyagram **Mermaid** formatındadır ve GitHub / VS Code tarafından doğrudan
 > görüntülenir. Aynı diyagram `README.md` içinde de yer alır.
 
+## 0. ER Diyagramı (Görsel)
+
+![DisKlinigiDB ER Diyagramı](veritabani-diyagrami.png)
+
+> Görsel, canlı `DisKlinigiDB` şemasından (9 tablo, 8 FK) üretilmiştir.
+
 ---
 
 ## 1. ER Diyagramı (Mermaid)
