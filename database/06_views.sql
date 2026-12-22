@@ -27,7 +27,7 @@ GO
 
 CREATE OR ALTER VIEW dbo.vw_EnCokRandevuAlanHastalar
 AS
-SELECT TOP (10)
+SELECT
        h.HastaID,
        h.Ad + N' ' + h.Soyad AS HastaAdSoyad,
        h.Telefon,
@@ -40,8 +40,7 @@ FROM dbo.Hastalar AS h
 INNER JOIN dbo.Randevular AS r
         ON r.HastaID = h.HastaID
        AND r.SilindiMi = 0
-GROUP BY h.HastaID, h.Ad, h.Soyad, h.Telefon
-ORDER BY COUNT(r.RandevuID) DESC, MAX(r.RandevuTarihi) DESC;
+GROUP BY h.HastaID, h.Ad, h.Soyad, h.Telefon;
 GO
 
 

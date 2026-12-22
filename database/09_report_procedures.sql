@@ -20,7 +20,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_Rapor_EnCokRandevuAlanHastalar
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT * FROM dbo.vw_EnCokRandevuAlanHastalar;
+    SELECT * FROM dbo.vw_EnCokRandevuAlanHastalar
+    ORDER BY ToplamRandevu DESC, SonRandevuTarihi DESC;
 END;
 GO
 

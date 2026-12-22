@@ -82,7 +82,7 @@ namespace DisKlinigi.WinForms.UI
             _items.Add(new ReportItem
             {
                 Title = "En Çok Randevu Alan Hastalar",
-                Description = "Randevu sayısı, tamamlanan / iptal dağılımı",
+                Description = "Tüm randevulu hastalar; randevu sayısına göre sıralı",
                 Procedure = "sp_Rapor_EnCokRandevuAlanHastalar",
                 Icon = "appointment"
             });
@@ -90,7 +90,7 @@ namespace DisKlinigi.WinForms.UI
             _items.Add(new ReportItem
             {
                 Title = "En Çok Tedavi Alan Hastalar",
-                Description = "Tedavi sayısı, harcama, kalan bakiye • tıkla: hasta detayı",
+                Description = "Tüm tedavi alan hastalar; tedavi sayısına göre sıralı",
                 Procedure = "sp_Rapor_EnCokTedaviAlanHastalar",
                 Icon = "treatment"
             });

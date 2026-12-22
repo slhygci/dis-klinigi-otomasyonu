@@ -604,7 +604,7 @@ Update prosedürlerinde `NULL` geçilen alanlar mevcut değeri korur.
 | View | Rapor / Analiz |
 |---|---|
 | `vw_EnPahaliTedaviHizmetleri` | En pahalı 10 tedavi hizmeti ve tedarikçisi |
-| `vw_EnCokRandevuAlanHastalar` | En çok randevu alan ilk 10 hasta |
+| `vw_EnCokRandevuAlanHastalar` | Randevusu olan tüm hastalar; randevu sayısına göre sıralı |
 | `vw_EnCokTedaviAlanHastalar` | Tedavi kaydı olan tüm hastalar; tedavi sayısına göre sıralı |
 | `vw_KategoriBazliGelir` | Kategori bazlı brüt gelir, indirim, net gelir, tahsilat |
 | `vw_TedarikciBazliHizmetDagilimi` | Tedarikçi bazlı hizmet ve gelir dağılımı |
@@ -887,9 +887,10 @@ yüzde (`Yuzde`) kolonlarına `TL` eklenmez.
 
 **En Çok Tedavi Alan Hastalar** başta olmak üzere `HastaID` kolonu içeren hasta raporlarında
 bir satır seçildiğinde **Hasta Detayı** butonu etkinleşir; satıra çift tıklamak da aynı detay
-ekranını açar. **En Çok Tedavi Alan Hastalar** raporu tedavi kaydı olan tüm hastaları getirir
-ve tedavi sayısına göre sıralar; tamamlanan randevular otomatik tedavi kaydına dönüştüğü için
-yeni hastalar da bu listede yer alır.
+ekranını açar. **En Çok Tedavi Alan Hastalar** raporu tedavi kaydı olan tüm hastaları,
+**En Çok Randevu Alan Hastalar** raporu ise randevusu olan tüm hastaları 10 kayıt sınırı
+olmadan getirir ve ilgili sayıya göre sıralar; tamamlanan randevular otomatik tedavi kaydına
+dönüştüğü için yeni hastalar da bu listelerde yer alır.
 
 ### İkon rehberi
 
